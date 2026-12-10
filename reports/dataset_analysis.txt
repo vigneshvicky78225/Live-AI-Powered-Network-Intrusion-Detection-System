@@ -1,0 +1,96 @@
+================================================================================
+CICIDS2017 DATASET ANALYSIS REPORT
+================================================================================
+Data directory : /home/vicky/Downloads/Final_Year_Project/AI-Powered-Network-Intrusion-Detection-System-main/MachineLearningCVE
+Files analyzed : 8
+Total size     : 843.66 MB (884,645,759 bytes)
+Total rows     : 2,830,743
+Duplicate rows : 256,479 (within-file exact row duplicates)
+Missing cells  : 1,358
+Infinity cells : 4,376
+Schema match   : True
+Elapsed time   : 70.55s
+
+--------------------------------------------------------------------------------
+PER-FILE SUMMARY
+--------------------------------------------------------------------------------
+- Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv: 225,745 rows, 79 cols, 73.55 MB, enc=utf-8, dups=2,633 (1.17%), missing=4, inf=64
+    Duplicate headers (stripped): {'Fwd Header Length': 2}
+    Headers with leading/trailing whitespace: 65
+    Constant columns (10): ['Bwd PSH Flags', 'Fwd URG Flags', 'Bwd URG Flags', 'CWE Flag Count', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate']
+- Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv: 286,467 rows, 79 cols, 73.34 MB, enc=utf-8, dups=72,353 (25.26%), missing=15, inf=727
+    Duplicate headers (stripped): {'Fwd Header Length': 2}
+    Headers with leading/trailing whitespace: 65
+    Constant columns (10): ['Bwd PSH Flags', 'Fwd URG Flags', 'Bwd URG Flags', 'CWE Flag Count', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate']
+- Friday-WorkingHours-Morning.pcap_ISCX.csv: 191,033 rows, 79 cols, 55.62 MB, enc=utf-8, dups=6,888 (3.61%), missing=28, inf=216
+    Duplicate headers (stripped): {'Fwd Header Length': 2}
+    Headers with leading/trailing whitespace: 65
+    Constant columns (10): ['Bwd PSH Flags', 'Fwd URG Flags', 'Bwd URG Flags', 'CWE Flag Count', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate']
+- Monday-WorkingHours.pcap_ISCX.csv: 529,918 rows, 79 cols, 168.73 MB, enc=utf-8, dups=26,935 (5.08%), missing=64, inf=810
+    Duplicate headers (stripped): {'Fwd Header Length': 2}
+    Headers with leading/trailing whitespace: 65
+    Constant columns (11): ['Bwd PSH Flags', 'Fwd URG Flags', 'Bwd URG Flags', 'CWE Flag Count', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate', 'Label']
+- Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv: 288,602 rows, 79 cols, 79.25 MB, enc=utf-8, dups=35,630 (12.35%), missing=18, inf=396
+    Duplicate headers (stripped): {'Fwd Header Length': 2}
+    Headers with leading/trailing whitespace: 65
+    Constant columns (8): ['Bwd PSH Flags', 'Bwd URG Flags', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate']
+- Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv: 170,366 rows, 79 cols, 49.61 MB, enc=utf-8, dups=6,066 (3.56%), missing=20, inf=250
+    Duplicate headers (stripped): {'Fwd Header Length': 2}
+    Headers with leading/trailing whitespace: 65
+    Constant columns (10): ['Bwd PSH Flags', 'Fwd URG Flags', 'Bwd URG Flags', 'CWE Flag Count', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate']
+- Tuesday-WorkingHours.pcap_ISCX.csv: 445,909 rows, 79 cols, 128.82 MB, enc=utf-8, dups=24,065 (5.4%), missing=201, inf=327
+    Duplicate headers (stripped): {'Fwd Header Length': 2}
+    Headers with leading/trailing whitespace: 65
+    Constant columns (10): ['Bwd PSH Flags', 'Fwd URG Flags', 'Bwd URG Flags', 'CWE Flag Count', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate']
+- Wednesday-workingHours.pcap_ISCX.csv: 692,703 rows, 79 cols, 214.74 MB, enc=utf-8, dups=81,909 (11.82%), missing=1,008, inf=1,586
+    Duplicate headers (stripped): {'Fwd Header Length': 2}
+    Headers with leading/trailing whitespace: 65
+    Constant columns (10): ['Bwd PSH Flags', 'Fwd URG Flags', 'Bwd URG Flags', 'CWE Flag Count', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate']
+
+--------------------------------------------------------------------------------
+OVERALL LABEL DISTRIBUTION (STRIPPED)
+--------------------------------------------------------------------------------
+  BENIGN                                    2,273,097 (80.300%)
+  DoS Hulk                                    231,073 ( 8.163%)
+  PortScan                                    158,930 ( 5.614%)
+  DDoS                                        128,027 ( 4.523%)
+  DoS GoldenEye                                10,293 ( 0.364%)
+  FTP-Patator                                   7,938 ( 0.280%)
+  SSH-Patator                                   5,897 ( 0.208%)
+  DoS slowloris                                 5,796 ( 0.205%)
+  DoS Slowhttptest                              5,499 ( 0.194%)
+  Bot                                           1,966 ( 0.069%)
+  Web Attack � Brute Force                      1,507 ( 0.053%)
+  Web Attack � XSS                                652 ( 0.023%)
+  Infiltration                                     36 ( 0.001%)
+  Web Attack � Sql Injection                       21 ( 0.001%)
+  Heartbleed                                       11 ( 0.000%)
+
+--------------------------------------------------------------------------------
+LABEL STRING ANOMALIES (RAW vs STRIPPED / NON-ASCII)
+--------------------------------------------------------------------------------
+  raw='Web Attack � Brute Force' | stripped='Web Attack � Brute Force' | non_ascii=True | count=1,507
+  raw='Web Attack � XSS' | stripped='Web Attack � XSS' | non_ascii=True | count=652
+  raw='Web Attack � Sql Injection' | stripped='Web Attack � Sql Injection' | non_ascii=True | count=21
+
+--------------------------------------------------------------------------------
+OVERALL CONSTANT COLUMNS (8)
+--------------------------------------------------------------------------------
+  [31] Bwd PSH Flags (raw: ' Bwd PSH Flags') = '0'
+  [33] Bwd URG Flags (raw: ' Bwd URG Flags') = '0'
+  [56] Fwd Avg Bytes/Bulk (raw: 'Fwd Avg Bytes/Bulk') = '0'
+  [57] Fwd Avg Packets/Bulk (raw: ' Fwd Avg Packets/Bulk') = '0'
+  [58] Fwd Avg Bulk Rate (raw: ' Fwd Avg Bulk Rate') = '0'
+  [59] Bwd Avg Bytes/Bulk (raw: ' Bwd Avg Bytes/Bulk') = '0'
+  [60] Bwd Avg Packets/Bulk (raw: ' Bwd Avg Packets/Bulk') = '0'
+  [61] Bwd Avg Bulk Rate (raw: 'Bwd Avg Bulk Rate') = '0'
+
+--------------------------------------------------------------------------------
+SCHEMA, TYPES & IDENTIFIERS (FROM FIRST FILE)
+--------------------------------------------------------------------------------
+Target column        : {'index': 78, 'raw_name': ' Label', 'stripped_name': 'Label'}
+Numerical features   : 78
+Categorical features : 0 []
+Potential identifiers: ['Destination Port']
+Duplicate headers    : {'Fwd Header Length': 2}
+Whitespace headers   : 65 / 79

@@ -1,0 +1,2349 @@
+{
+  "experiment": "Experiment C: Feature Distribution Comparison & Ablation",
+  "elapsed_seconds": 78.32,
+  "peak_rss_mb": 1717.98,
+  "frozen_hashes_verified": true,
+  "samples": {
+    "cicids2017_train_rows": 100000,
+    "cicids2017_test_rows": 100000,
+    "cicids2018_benign_rows": 100000,
+    "cicids2018_attack_rows": 100000,
+    "cicids2018_attack_composition": {
+      "wednesday_21_02_2018_hoic_part1": 25000,
+      "friday_16_02_2018_dos_hulk_part1": 25000,
+      "friday_02_03_2018_bot": 20000,
+      "wednesday_14_02_2018_BF_SSH": 15000,
+      "wednesday_14_02_2018_BF_FTP": 15000
+    }
+  },
+  "training_medians_used": {
+    "Destination Port": 80.0,
+    "act_data_pkt_fwd": 1.0
+  },
+  "feature_shift_48": [
+    {
+      "feature": "Destination Port",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 8731.03629,
+        "std": 19057.366642304834,
+        "median": 80.0,
+        "p05": 53.0,
+        "p95": 55907.04999999999,
+        "min": 0.0,
+        "max": 65534.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 10543.50653,
+        "std": 18944.3925320644,
+        "median": 3389.0,
+        "p05": 80.0,
+        "p95": 51084.0,
+        "min": 4.0,
+        "max": 65533.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 9007.25738,
+        "std": 17768.28322480581,
+        "median": 80.0,
+        "p05": 21.0,
+        "p95": 53264.0,
+        "min": 21.0,
+        "max": 59920.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 3.436743403571537,
+        "ks": 0.38254,
+        "wasserstein": 2768.0106200000005
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 8.150315928509597,
+        "ks": 0.2866,
+        "wasserstein": 1615.2545299999997
+      }
+    },
+    {
+      "feature": "Total Length of Fwd Packets",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 579.38164,
+        "std": 4251.7428637713865,
+        "median": 66.0,
+        "p05": 0.0,
+        "p95": 2007.0499999999884,
+        "min": 0.0,
+        "max": 673750.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 981.02021,
+        "std": 13144.545609040333,
+        "median": 364.0,
+        "p05": 0.0,
+        "p95": 1600.0,
+        "min": 0.0,
+        "max": 2175735.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 901.85933,
+        "std": 10417.561488528969,
+        "median": 326.0,
+        "p05": 0.0,
+        "p95": 1960.0,
+        "min": 0.0,
+        "max": 358890.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 3.8567537742262075,
+        "ks": 0.30846000000000007,
+        "wasserstein": 579.0832499999816
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 6.103214348526886,
+        "ks": 0.52396,
+        "wasserstein": 732.8134300000039
+      }
+    },
+    {
+      "feature": "Total Length of Bwd Packets",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 12097.04385,
+        "std": 1299921.2448797848,
+        "median": 156.0,
+        "p05": 0.0,
+        "p95": 11607.0,
+        "min": 0.0,
+        "max": 399000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 10203.39619,
+        "std": 480206.87055882416,
+        "median": 488.0,
+        "p05": 0.0,
+        "p95": 6226.0,
+        "min": 0.0,
+        "max": 99029905.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 815.50239,
+        "std": 855.1923936602147,
+        "median": 935.0,
+        "p05": 0.0,
+        "p95": 2665.0,
+        "min": 0.0,
+        "max": 2665.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.238633558331799,
+        "ks": 0.26568,
+        "wasserstein": 7120.342519989308
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 6.341765011854839,
+        "ks": 0.30304000000000003,
+        "wasserstein": 11748.443959985203
+      }
+    },
+    {
+      "feature": "Fwd Packet Length Max",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 233.0639,
+        "std": 759.8525377445219,
+        "median": 40.0,
+        "p05": 0.0,
+        "p95": 852.0499999999884,
+        "min": 0.0,
+        "max": 23360.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 709.19566,
+        "std": 1394.583424516857,
+        "median": 488.0,
+        "p05": 0.0,
+        "p95": 1460.0,
+        "min": 0.0,
+        "max": 51956.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 724.95339,
+        "std": 1956.4805904423147,
+        "median": 935.0,
+        "p05": 0.0,
+        "p95": 976.0,
+        "min": 0.0,
+        "max": 64240.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 3.839507448298622,
+        "ks": 0.43696999999999997,
+        "wasserstein": 532.6153
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 7.629048067146295,
+        "ks": 0.60211,
+        "wasserstein": 622.4941900000014
+      }
+    },
+    {
+      "feature": "Fwd Packet Length Min",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 18.85871,
+        "std": 58.889643632271195,
+        "median": 2.0,
+        "p05": 0.0,
+        "p95": 54.0,
+        "min": 0.0,
+        "max": 1472.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.08445,
+        "std": 9.12280758305797,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 1460.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 4.336265533639219,
+        "ks": 0.5215,
+        "wasserstein": 18.774260000000012
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 6.468308912456555,
+        "ks": 0.52186,
+        "wasserstein": 18.85871
+      }
+    },
+    {
+      "feature": "Fwd Packet Length Mean",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 63.26416415888218,
+        "std": 193.99142887551326,
+        "median": 36.0,
+        "p05": 0.0,
+        "p95": 147.33333,
+        "min": 0.0,
+        "max": 4141.7715
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 111.91612611200001,
+        "std": 159.2771312239047,
+        "median": 72.1111,
+        "p05": 0.0,
+        "p95": 332.4,
+        "min": 0.0,
+        "max": 3062.4643
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 103.49828154199994,
+        "std": 379.70745207949614,
+        "median": 112.0,
+        "p05": 0.0,
+        "p95": 144.2727,
+        "min": 0.0,
+        "max": 13297.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.3798304502539747,
+        "ks": 0.39066,
+        "wasserstein": 67.64729725080215
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 7.408606693922151,
+        "ks": 0.5516399999999999,
+        "wasserstein": 81.42336103799998
+      }
+    },
+    {
+      "feature": "Fwd Packet Length Std",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 78.0283874418814,
+        "std": 298.03141341335504,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 266.5767995,
+        "min": 0.0,
+        "max": 5796.5005
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 195.04793259,
+        "std": 285.27806599091525,
+        "median": 155.3723,
+        "p05": 0.0,
+        "p95": 518.9795,
+        "min": 0.0,
+        "max": 6984.8112
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 212.786617637,
+        "std": 593.3772747082888,
+        "median": 272.11969999999997,
+        "p05": 0.0,
+        "p95": 301.2288599999991,
+        "min": 0.0,
+        "max": 21009.9065
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.804220763310685,
+        "ks": 0.4052800000000001,
+        "wasserstein": 142.59791109331854
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 2.129304781614561,
+        "ks": 0.58702,
+        "wasserstein": 185.60762730131862
+      }
+    },
+    {
+      "feature": "Bwd Packet Length Min",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 42.65737,
+        "std": 70.76036994450425,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 172.0,
+        "min": 0.0,
+        "max": 1639.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.08445,
+        "std": 9.12280758305797,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 1460.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 4.117564975127031,
+        "ks": 0.48512999999999995,
+        "wasserstein": 42.57292000000001
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 5.888437942945315,
+        "ks": 0.48549,
+        "wasserstein": 42.65736999999999
+      }
+    },
+    {
+      "feature": "Bwd Packet Length Mean",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 343.003798408322,
+        "std": 634.9926200595031,
+        "median": 89.0,
+        "p05": 0.0,
+        "p95": 1932.5,
+        "min": 0.0,
+        "max": 3867.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 111.91612611200001,
+        "std": 159.2771312239047,
+        "median": 72.1111,
+        "p05": 0.0,
+        "p95": 332.4,
+        "min": 0.0,
+        "max": 3062.4643
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 103.49828154199994,
+        "std": 379.70745207949614,
+        "median": 112.0,
+        "p05": 0.0,
+        "p95": 144.2727,
+        "min": 0.0,
+        "max": 13297.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.024816592765705,
+        "ks": 0.16455999999999993,
+        "wasserstein": 236.47738167526197
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 3.101924457447361,
+        "ks": 0.31645,
+        "wasserstein": 287.9524580672778
+      }
+    },
+    {
+      "feature": "Bwd Packet Length Std",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 381.4152478133738,
+        "std": 888.0881667783632,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 2207.3413,
+        "min": 0.0,
+        "max": 6694.3765
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 195.04793259,
+        "std": 285.27806599091525,
+        "median": 155.3723,
+        "p05": 0.0,
+        "p95": 518.9795,
+        "min": 0.0,
+        "max": 6984.8112
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 212.786617637,
+        "std": 593.3772747082888,
+        "median": 272.11969999999997,
+        "p05": 0.0,
+        "p95": 301.2288599999991,
+        "min": 0.0,
+        "max": 21009.9065
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.580202122749119,
+        "ks": 0.33988,
+        "wasserstein": 335.4894603594262
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 3.697480437774678,
+        "ks": 0.52481,
+        "wasserstein": 418.210218007226
+      }
+    },
+    {
+      "feature": "Flow Bytes/s",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 1461212.9045286335,
+        "std": 27656828.260047723,
+        "median": 3588.7682,
+        "p05": 0.0,
+        "p95": 2000000.0,
+        "min": 0.0,
+        "max": 2071000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 101012.67378292493,
+        "std": 7412544.60883121,
+        "median": 35.33663870783438,
+        "p05": 0.0,
+        "p95": 396497.53317010216,
+        "min": 0.0,
+        "max": 1632108544.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 39718.35167396611,
+        "std": 530253.422358924,
+        "median": 22154.62889124558,
+        "p05": 0.0,
+        "p95": 48515.188966477785,
+        "min": 0.0,
+        "max": 22505624.88561732
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.4174168288991646,
+        "ks": 0.44171000000000005,
+        "wasserstein": 1360200.2307456508
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 3.5293810023369057,
+        "ks": 0.34185,
+        "wasserstein": 1434627.150380873
+      }
+    },
+    {
+      "feature": "Flow IAT Mean",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 1450533.257208552,
+        "std": 4568491.09375868,
+        "median": 21145.833,
+        "p05": 10.0,
+        "p95": 7776622.099999995,
+        "min": 0.0,
+        "max": 119000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 1146038.143,
+        "std": 2596286.0300001255,
+        "median": 114800.0,
+        "p05": 0.0,
+        "p95": 6667600.0,
+        "min": 0.0,
+        "max": 205637800.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 67103.513,
+        "std": 181049.40326485148,
+        "median": 4000.0,
+        "p05": 0.0,
+        "p95": 585804.9999999988,
+        "min": 0.0,
+        "max": 4212200.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.963883903328409,
+        "ks": 0.31745,
+        "wasserstein": 615460.272030507
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 6.079251330650135,
+        "ks": 0.47756,
+        "wasserstein": 1383754.7097094504
+      }
+    },
+    {
+      "feature": "Flow IAT Std",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 3334556.313097448,
+        "std": 8484205.712780748,
+        "median": 13166.162499999999,
+        "p05": 0.0,
+        "p95": 25800000.0,
+        "min": 0.0,
+        "max": 84100000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 3233808.529,
+        "std": 6495401.588539846,
+        "median": 226200.0,
+        "p05": 0.0,
+        "p95": 17522600.0,
+        "min": 0.0,
+        "max": 55757300.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 183908.765,
+        "std": 504225.2187525678,
+        "median": 7200.0,
+        "p05": 0.0,
+        "p95": 1629100.0,
+        "min": 0.0,
+        "max": 11143700.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.426783664051881,
+        "ks": 0.21450000000000002,
+        "wasserstein": 1577583.5660520378
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 3.2047360887772403,
+        "ks": 0.29655999999999993,
+        "wasserstein": 3152797.457104913
+      }
+    },
+    {
+      "feature": "Flow IAT Min",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 157536.78684,
+        "std": 2848707.4727976345,
+        "median": 4.0,
+        "p05": 1.0,
+        "p95": 62208.0,
+        "min": -13.0,
+        "max": 119000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 22041.42493247986,
+        "std": 820323.1806177677,
+        "median": 0.95367431640625,
+        "p05": 0.0,
+        "p95": 84.87701416015625,
+        "min": 0.0,
+        "max": 205637824.0585327
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 5.133564472198476,
+        "std": 7.743915361630603,
+        "median": 4.0531158447265625,
+        "p05": 0.0,
+        "p95": 13.113021850585938,
+        "min": 0.0,
+        "max": 587.9402160644
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.3509482291870585,
+        "ks": 0.46863,
+        "wasserstein": 137228.12170868798
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 3.863587978055908,
+        "ks": 0.4149999999999999,
+        "wasserstein": 157531.80535674887
+      }
+    },
+    {
+      "feature": "Fwd IAT Total",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 16471382.83407,
+        "std": 35347620.5527902,
+        "median": 49.0,
+        "p05": 0.0,
+        "p95": 110328325.7999996,
+        "min": 0.0,
+        "max": 120000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 19980652.28297234,
+        "std": 58257936.63079542,
+        "median": 1591071.0096359253,
+        "p05": 0.0,
+        "p95": 116783082.98587796,
+        "min": 0.0,
+        "max": 1694915935.0395205
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 82546.47428035733,
+        "std": 169321.23926106867,
+        "median": 31816.4825439453,
+        "p05": 0.0,
+        "p95": 383588.14716339106,
+        "min": 0.0,
+        "max": 33697293.0431366
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.2097132968091007,
+        "ks": 0.24237000000000003,
+        "wasserstein": 6501099.736278806
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 5.8174499574634755,
+        "ks": 0.38103,
+        "wasserstein": 16408190.559377747
+      }
+    },
+    {
+      "feature": "Fwd IAT Mean",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 2934799.17108922,
+        "std": 9903027.765160842,
+        "median": 49.0,
+        "p05": 0.0,
+        "p95": 16400000.0,
+        "min": 0.0,
+        "max": 120000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 1649531.481,
+        "std": 4235262.479456409,
+        "median": 211000.0,
+        "p05": 0.0,
+        "p95": 12002300.0,
+        "min": 0.0,
+        "max": 205637800.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 10371.211,
+        "std": 31120.193914779502,
+        "median": 8000.0,
+        "p05": 0.0,
+        "p95": 21500.0,
+        "min": 0.0,
+        "max": 8424300.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.8776029917894976,
+        "ks": 0.25745,
+        "wasserstein": 1424013.1618110854
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 5.632872364749172,
+        "ks": 0.3732000000000001,
+        "wasserstein": 2928986.61241165
+      }
+    },
+    {
+      "feature": "Fwd IAT Std",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 3743242.62509809,
+        "std": 10228124.608629273,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 34600000.0,
+        "min": 0.0,
+        "max": 82900000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 2634749.922,
+        "std": 6621599.583284509,
+        "median": 309450.0,
+        "p05": 0.0,
+        "p95": 21142505.0,
+        "min": 0.0,
+        "max": 67232200.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 12730.998,
+        "std": 51311.26746167937,
+        "median": 7500.0,
+        "p05": 0.0,
+        "p95": 31899.999999999996,
+        "min": 0.0,
+        "max": 14590700.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.557545156933768,
+        "ks": 0.27437,
+        "wasserstein": 1331083.3057917105
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 4.005364022397601,
+        "ks": 0.41889,
+        "wasserstein": 3736181.533459601
+      }
+    },
+    {
+      "feature": "Fwd IAT Max",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 10326400.91555,
+        "std": 25970412.21152348,
+        "median": 49.0,
+        "p05": 0.0,
+        "p95": 85300000.0,
+        "min": 0.0,
+        "max": 120000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 7238658.228359223,
+        "std": 17904112.19059085,
+        "median": 1048908.5912704468,
+        "p05": 0.0,
+        "p95": 55562142.10987079,
+        "min": 0.0,
+        "max": 205637824.0585327
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 36350.89498758313,
+        "std": 122106.016511972,
+        "median": 19496.56009674065,
+        "p05": 0.0,
+        "p95": 123555.6960105894,
+        "min": 0.0,
+        "max": 33696084.02252197
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.8290337336503786,
+        "ks": 0.25062,
+        "wasserstein": 3694447.7491146238
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 5.680694428130937,
+        "ks": 0.37609000000000004,
+        "wasserstein": 10301866.14127461
+      }
+    },
+    {
+      "feature": "Fwd IAT Min",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 1122689.78362,
+        "std": 8930849.506203799,
+        "median": 3.0,
+        "p05": 0.0,
+        "p95": 39847.24999999994,
+        "min": -1.0,
+        "max": 120000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 16855.860550403584,
+        "std": 770445.6108917737,
+        "median": 4.0531158447265625,
+        "p05": 0.0,
+        "p95": 11360.299587249674,
+        "min": 0.0,
+        "max": 205637824.0585327
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 217.83342361447546,
+        "std": 423.5211325192252,
+        "median": 177.1450042724,
+        "p05": 0.0,
+        "p95": 437.0212554931,
+        "min": 0.0,
+        "max": 11190.8912658691
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.4525791958180873,
+        "ks": 0.1885,
+        "wasserstein": 1107572.914820195
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 3.0386921336129156,
+        "ks": 0.47153999999999996,
+        "wasserstein": 1122658.625350264
+      }
+    },
+    {
+      "feature": "Bwd IAT Total",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 11241637.78995,
+        "std": 30374264.94075881,
+        "median": 3.0,
+        "p05": 0.0,
+        "p95": 106067128.1999969,
+        "min": 0.0,
+        "max": 120000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 22670368.369061943,
+        "std": 59863652.00579929,
+        "median": 1492474.5559692383,
+        "p05": 0.0,
+        "p95": 116644706.14194869,
+        "min": 0.0,
+        "max": 1689805167.913437
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 645372.3773980141,
+        "std": 1644854.1449647162,
+        "median": 16261.1007690429,
+        "p05": 0.0,
+        "p95": 5294711.3037109375,
+        "min": 0.0,
+        "max": 33696135.99777222
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.3114713936386273,
+        "ks": 0.33787000000000006,
+        "wasserstein": 11428730.579111962
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 3.3538240554296177,
+        "ks": 0.45907,
+        "wasserstein": 10620547.469046315
+      }
+    },
+    {
+      "feature": "Bwd IAT Mean",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 2059465.2352153999,
+        "std": 9386198.066458737,
+        "median": 3.0,
+        "p05": 0.0,
+        "p95": 9002904.14999999,
+        "min": 0.0,
+        "max": 120000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 1818577.022,
+        "std": 4287095.766602026,
+        "median": 248700.0,
+        "p05": 0.0,
+        "p95": 10013100.0,
+        "min": 0.0,
+        "max": 93602900.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 120070.625,
+        "std": 324320.4226520577,
+        "median": 5400.0,
+        "p05": 0.0,
+        "p95": 1053900.0,
+        "min": 0.0,
+        "max": 11232000.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.2890146178463793,
+        "ks": 0.34979,
+        "wasserstein": 1665476.7600845997
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 3.4880556791482062,
+        "ks": 0.46034,
+        "wasserstein": 1944755.3489526203
+      }
+    },
+    {
+      "feature": "Bwd IAT Std",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 1704579.829307024,
+        "std": 6720177.819507001,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 5184635.424999999,
+        "min": 0.0,
+        "max": 82704020.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 3403189.408,
+        "std": 7934324.084849043,
+        "median": 197200.0,
+        "p05": 0.0,
+        "p95": 26816205.0,
+        "min": 0.0,
+        "max": 59972100.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 233281.127,
+        "std": 638834.8884761303,
+        "median": 6200.0,
+        "p05": 0.0,
+        "p95": 2069900.0,
+        "min": 0.0,
+        "max": 15884100.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.5874323880025095,
+        "ks": 0.33967,
+        "wasserstein": 2154186.362452976
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 1.0954201157216663,
+        "ks": 0.48612000000000005,
+        "wasserstein": 1477734.7178916165
+      }
+    },
+    {
+      "feature": "Bwd IAT Max",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 5356895.07428,
+        "std": 18247982.766193572,
+        "median": 3.0,
+        "p05": 0.0,
+        "p95": 58100000.0,
+        "min": 0.0,
+        "max": 120000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 10419073.178622723,
+        "std": 24658465.44800043,
+        "median": 937486.8869781494,
+        "p05": 0.0,
+        "p95": 86021309.99565125,
+        "min": 0.0,
+        "max": 168961738.10958862
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 597001.8063879013,
+        "std": 1614664.7570907054,
+        "median": 14106.5120697021,
+        "p05": 0.0,
+        "p95": 5208747.744560242,
+        "min": 0.0,
+        "max": 33695590.97290039
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.2778345250757444,
+        "ks": 0.33328,
+        "wasserstein": 5344233.329243665
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 3.110733385932391,
+        "ks": 0.45889,
+        "wasserstein": 4772309.138875817
+      }
+    },
+    {
+      "feature": "Bwd IAT Min",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 1100363.45215,
+        "std": 8778022.595710203,
+        "median": 3.0,
+        "p05": 0.0,
+        "p95": 1534.0499999999884,
+        "min": 0.0,
+        "max": 120000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 86458.23554992676,
+        "std": 1073743.7743294465,
+        "median": 1.9073486328125,
+        "p05": 0.0,
+        "p95": 225438.30871582023,
+        "min": 0.0,
+        "max": 93602911.94915771
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 164.6025562286318,
+        "std": 646.5821332848491,
+        "median": 20.9808349609375,
+        "p05": 0.0,
+        "p95": 950.8252143859522,
+        "min": 0.0,
+        "max": 14615.0588989257
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.6637605665670816,
+        "ks": 0.3085899999999999,
+        "wasserstein": 1086207.3157907547
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 2.1884206427655317,
+        "ks": 0.45819,
+        "wasserstein": 1100225.5226719473
+      }
+    },
+    {
+      "feature": "Fwd PSH Flags",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.04878,
+        "std": 0.21540777980379444,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.63476,
+        "std": 0.48149739604695685,
+        "median": 1.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.80337,
+        "std": 0.3974501768775553,
+        "median": 1.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.0,
+        "ks": 0.58598,
+        "wasserstein": 0.58598
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 0.0,
+        "ks": 0.75459,
+        "wasserstein": 0.75459
+      }
+    },
+    {
+      "feature": "Fwd Header Length",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 205.40525,
+        "std": 8366.55114793918,
+        "median": 64.0,
+        "p05": 20.0,
+        "p95": 524.0,
+        "min": 0.0,
+        "max": 2542932.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 207.13752,
+        "std": 6198.123547588274,
+        "median": 132.0,
+        "p05": 0.0,
+        "p95": 392.0,
+        "min": 0.0,
+        "max": 1896724.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 200.31248,
+        "std": 234.03094418527135,
+        "median": 112.0,
+        "p05": 40.0,
+        "p95": 744.0,
+        "min": 0.0,
+        "max": 936.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.436813074167867,
+        "ks": 0.34624,
+        "wasserstein": 85.1457699999903
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 4.656853115868919,
+        "ks": 0.5060899999999999,
+        "wasserstein": 150.4735699999094
+      }
+    },
+    {
+      "feature": "Bwd Header Length",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 218.32905,
+        "std": 11266.57407368079,
+        "median": 40.0,
+        "p05": 0.0,
+        "p95": 520.0,
+        "min": 0.0,
+        "max": 3415912.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 262.4994,
+        "std": 6612.798801031197,
+        "median": 112.0,
+        "p05": 0.0,
+        "p95": 468.0,
+        "min": 0.0,
+        "max": 1357892.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 184.19732,
+        "std": 216.21730981773314,
+        "median": 92.0,
+        "p05": 20.0,
+        "p95": 712.0,
+        "min": 20.0,
+        "max": 1632.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.5491282055068636,
+        "ks": 0.32270000000000004,
+        "wasserstein": 103.96434999993265
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 4.984087650825235,
+        "ks": 0.49391000000000007,
+        "wasserstein": 179.1245699998844
+      }
+    },
+    {
+      "feature": "Fwd Packets/s",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 42064.41509827829,
+        "std": 197766.60863174108,
+        "median": 34.880795,
+        "p05": 0.07126373225,
+        "p95": 90909.09,
+        "min": 0.0,
+        "max": 3000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 2452.6663511347797,
+        "std": 48704.44474059412,
+        "median": 0.1817218740652076,
+        "p05": 0.0,
+        "p95": 4793.490285714286,
+        "min": 0.0,
+        "max": 3145728.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 88676.74131895814,
+        "std": 245374.76259527795,
+        "median": 120.59667162804612,
+        "p05": 0.6988227530533468,
+        "p95": 524288.0,
+        "min": 0.0,
+        "max": 1048576.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.8903834025137851,
+        "ks": 0.51287,
+        "wasserstein": 39624.378507143534
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 4.443631035666248,
+        "ks": 0.39335,
+        "wasserstein": 61284.68846813185
+      }
+    },
+    {
+      "feature": "Bwd Packets/s",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 6364.6938521944485,
+        "std": 36873.6506115976,
+        "median": 17.4491915,
+        "p05": 0.0,
+        "p95": 23809.523,
+        "min": 0.0,
+        "max": 2000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 2231.20331677189,
+        "std": 42695.490613831804,
+        "median": 0.18307123598849626,
+        "p05": 0.0,
+        "p95": 3849.7512620468106,
+        "min": 0.0,
+        "max": 1048576.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 88654.9915714825,
+        "std": 245382.92232757,
+        "median": 96.59259436331527,
+        "p05": 1.104967185395062,
+        "p95": 524288.0,
+        "min": 0.0,
+        "max": 1048576.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.4085408269881887,
+        "ks": 0.42188000000000003,
+        "wasserstein": 5261.628940533711
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 3.9389383510791696,
+        "ks": 0.49,
+        "wasserstein": 83767.97650487814
+      }
+    },
+    {
+      "feature": "Min Packet Length",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 16.62517,
+        "std": 24.6388813153337,
+        "median": 2.0,
+        "p05": 0.0,
+        "p95": 54.0,
+        "min": 0.0,
+        "max": 1306.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.08445,
+        "std": 9.12280758305797,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 1460.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 4.240639856552138,
+        "ks": 0.5114400000000001,
+        "wasserstein": 16.558040000000002
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 6.320090711013284,
+        "ks": 0.51179,
+        "wasserstein": 16.625169999999997
+      }
+    },
+    {
+      "feature": "Packet Length Std",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 333.3734166739509,
+        "std": 664.9667536614721,
+        "median": 32.331615,
+        "p05": 0.0,
+        "p95": 1886.0744399999994,
+        "min": 0.0,
+        "max": 4731.5225
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 195.04793259,
+        "std": 285.27806599091525,
+        "median": 155.3723,
+        "p05": 0.0,
+        "p95": 518.9795,
+        "min": 0.0,
+        "max": 6984.8112
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 212.786617637,
+        "std": 593.3772747082888,
+        "median": 272.11969999999997,
+        "p05": 0.0,
+        "p95": 301.2288599999991,
+        "min": 0.0,
+        "max": 21009.9065
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.3349958259525154,
+        "ks": 0.26345,
+        "wasserstein": 252.95646242059095
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 6.145577559322195,
+        "ks": 0.48375,
+        "wasserstein": 333.8861234616491
+      }
+    },
+    {
+      "feature": "Packet Length Variance",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 553285.8113408441,
+        "std": 1757692.7688275634,
+        "median": 1045.3334,
+        "p05": 0.0,
+        "p95": 3557276.714999998,
+        "min": 0.0,
+        "max": 22400000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 119427.26998730502,
+        "std": 1307427.6951383203,
+        "median": 24140.5432,
+        "p05": 0.0,
+        "p95": 269339.7344,
+        "min": 0.0,
+        "max": 48787587.5458
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 397374.73339934397,
+        "std": 10919613.430290068,
+        "median": 74049.1493,
+        "p05": 0.0,
+        "p95": 90738.83081999944,
+        "min": 0.0,
+        "max": 441416172.3978
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.3349958259525154,
+        "ks": 0.26345,
+        "wasserstein": 515656.1208821057
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 6.145577559322195,
+        "ks": 0.48375,
+        "wasserstein": 860905.730814548
+      }
+    },
+    {
+      "feature": "FIN Flag Count",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.03271,
+        "std": 0.17787651868641913,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.40583,
+        "std": 0.49105194338277497,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.80337,
+        "std": 0.3974501768775553,
+        "median": 1.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.0,
+        "ks": 0.37312,
+        "wasserstein": 0.37312
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 0.0,
+        "ks": 0.77066,
+        "wasserstein": 0.77066
+      }
+    },
+    {
+      "feature": "PSH Flag Count",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.30035,
+        "std": 0.45841016295453135,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.6381,
+        "std": 0.48055009104150626,
+        "median": 1.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.80337,
+        "std": 0.3974501768775553,
+        "median": 1.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.0,
+        "ks": 0.33775,
+        "wasserstein": 0.33775
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 0.0,
+        "ks": 0.50302,
+        "wasserstein": 0.50302
+      }
+    },
+    {
+      "feature": "ACK Flag Count",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.31434,
+        "std": 0.46425247915331586,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.93171,
+        "std": 0.25224289068277034,
+        "median": 1.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 1.0,
+        "std": 0.0,
+        "median": 1.0,
+        "p05": 1.0,
+        "p95": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.0,
+        "ks": 0.6173700000000001,
+        "wasserstein": 0.6173700000000001
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 0.0,
+        "ks": 0.68566,
+        "wasserstein": 0.68566
+      }
+    },
+    {
+      "feature": "URG Flag Count",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.10072,
+        "std": 0.30095760764599383,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.0,
+        "ks": 0.10072000000000003,
+        "wasserstein": 0.10072000000000003
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 0.0,
+        "ks": 0.10072000000000003,
+        "wasserstein": 0.10072000000000003
+      }
+    },
+    {
+      "feature": "Down/Up Ratio",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.6947,
+        "std": 0.662821174978591,
+        "median": 1.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 8.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.21396,
+        "std": 0.5178813748340445,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 21.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.28491,
+        "std": 0.45827534507106094,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 5.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.886075700300614,
+        "ks": 0.44450999999999996,
+        "wasserstein": 0.4845800000000001
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 0.5358305921946735,
+        "ks": 0.35645000000000004,
+        "wasserstein": 0.4097900000000002
+      }
+    },
+    {
+      "feature": "Average Packet Size",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 213.2143988152707,
+        "std": 345.61425068477695,
+        "median": 81.5,
+        "p05": 0.0,
+        "p95": 995.6667,
+        "min": 0.0,
+        "max": 2324.2
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 111.91612745133752,
+        "std": 159.27713029218805,
+        "median": 72.11111111111111,
+        "p05": 0.0,
+        "p95": 332.4,
+        "min": 0.0,
+        "max": 3062.464285714286
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 103.49827505197204,
+        "std": 379.7074531261468,
+        "median": 112.0,
+        "p05": 0.0,
+        "p95": 144.27272727272728,
+        "min": 0.0,
+        "max": 13297.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.2747910155439142,
+        "ks": 0.25112,
+        "wasserstein": 114.95786533823313
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 4.63755957651785,
+        "ks": 0.27348000000000006,
+        "wasserstein": 160.99243978356895
+      }
+    },
+    {
+      "feature": "Init_Win_bytes_forward",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 7303.65576,
+        "std": 14659.559917187105,
+        "median": 251.0,
+        "p05": -1.0,
+        "p95": 29200.0,
+        "min": -1.0,
+        "max": 65535.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 7716.73771,
+        "std": 11010.129271029198,
+        "median": 8192.0,
+        "p05": -1.0,
+        "p95": 8192.0,
+        "min": -1.0,
+        "max": 65535.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 32156.96995,
+        "std": 20987.386084596314,
+        "median": 26883.0,
+        "p05": 211.0,
+        "p95": 65535.0,
+        "min": -1.0,
+        "max": 65535.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.411388747478341,
+        "ks": 0.39855999999999997,
+        "wasserstein": 5899.58747
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 2.6725341668283513,
+        "ks": 0.6420199999999999,
+        "wasserstein": 24853.314189999997
+      }
+    },
+    {
+      "feature": "Init_Win_bytes_backward",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 2264.98584,
+        "std": 9009.298533104535,
+        "median": 0.0,
+        "p05": -1.0,
+        "p95": 16560.0,
+        "min": -1.0,
+        "max": 65535.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 28180.31234,
+        "std": 27066.01341637116,
+        "median": 17922.0,
+        "p05": -1.0,
+        "p95": 64000.0,
+        "min": -1.0,
+        "max": 65535.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 18506.57959,
+        "std": 12337.836816545496,
+        "median": 26847.0,
+        "p05": 0.0,
+        "p95": 26883.0,
+        "min": 0.0,
+        "max": 26883.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.312856004134436,
+        "ks": 0.60189,
+        "wasserstein": 25915.3265
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 8.980355477632058,
+        "ks": 0.63662,
+        "wasserstein": 17430.45003
+      }
+    },
+    {
+      "feature": "act_data_pkt_fwd",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 3.73075,
+        "std": 104.38553613617884,
+        "median": 1.0,
+        "p05": 0.0,
+        "p95": 12.0,
+        "min": 0.0,
+        "max": 19257.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 0,
+        "missing_pct": 100.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 0,
+        "missing_pct": 100.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": NaN,
+        "ks": null,
+        "wasserstein": null
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": NaN,
+        "ks": null,
+        "wasserstein": null
+      }
+    },
+    {
+      "feature": "min_seg_size_forward",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 25.85919,
+        "std": 6.516276739358142,
+        "median": 20.0,
+        "p05": 20.0,
+        "p95": 32.0,
+        "min": 0.0,
+        "max": 93.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 17.05748,
+        "std": 7.29663868158483,
+        "median": 20.0,
+        "p05": 0.0,
+        "p95": 20.0,
+        "min": 0.0,
+        "max": 44.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 26.81744,
+        "std": 9.439861855260386,
+        "median": 32.0,
+        "p05": 20.0,
+        "p95": 40.0,
+        "min": 0.0,
+        "max": 40.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.9719500973147337,
+        "ks": 0.47359000000000007,
+        "wasserstein": 8.801709999999996
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 0.2574779280949827,
+        "ks": 0.10845000000000005,
+        "wasserstein": 2.8258699999999988
+      }
+    },
+    {
+      "feature": "Active Mean",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 90342.23411025893,
+        "std": 615204.3714404629,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 262037.88749999885,
+        "min": 0.0,
+        "max": 50100000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": -76789.877,
+        "std": 3062768.208791293,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": -189281200.0,
+        "max": 0.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.348619321393021,
+        "ks": 0.22524999999999995,
+        "wasserstein": 167132.11111025937
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 2.348619321393021,
+        "ks": 0.22524999999999995,
+        "wasserstein": 90342.23411025935
+      }
+    },
+    {
+      "feature": "Active Std",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 44909.937386146965,
+        "std": 358553.89952854405,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 93553.25949999994,
+        "min": 0.0,
+        "max": 18300000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 418.51,
+        "std": 30529.8388659341,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 9078400.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.0,
+        "ks": 0.08089999999999997,
+        "wasserstein": 44491.427386147276
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 0.0,
+        "ks": 0.08211999999999997,
+        "wasserstein": 44909.93738614691
+      }
+    },
+    {
+      "feature": "Active Max",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 169198.30805,
+        "std": 985717.7117085023,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 593566.4499999997,
+        "min": 0.0,
+        "max": 50100000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": -76604.23945426941,
+        "std": 3062730.734256211,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": -189281162.97721863,
+        "max": 0.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.348619321393021,
+        "ks": 0.22524999999999995,
+        "wasserstein": 245802.5475042694
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 2.348619321393021,
+        "ks": 0.22524999999999995,
+        "wasserstein": 169198.30805
+      }
+    },
+    {
+      "feature": "Active Min",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 65068.16612,
+        "std": 550357.3895945337,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 111039.74999999983,
+        "min": 0.0,
+        "max": 50100000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": -77807.55606174469,
+        "std": 3064041.4246490276,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": -189281162.97721863,
+        "max": 0.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 2.3500480202868923,
+        "ks": 0.22524999999999995,
+        "wasserstein": 142875.72218174516
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 2.3500480202868923,
+        "ks": 0.22524999999999995,
+        "wasserstein": 65068.16612000045
+      }
+    },
+    {
+      "feature": "Idle Mean",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 9535235.23829,
+        "std": 25089397.131213706,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 85000000.0,
+        "min": 0.0,
+        "max": 120000000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 494674.236,
+        "std": 7740329.388896691,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 205637800.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 1.4990534115420238,
+        "ks": 0.22443000000000002,
+        "wasserstein": 9130447.900889996
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 2.3471908984071925,
+        "ks": 0.22855000000000003,
+        "wasserstein": 9535235.238289999
+      }
+    },
+    {
+      "feature": "Idle Std",
+      "cicids2017_train": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 548833.5797723023,
+        "std": 4796076.920771476,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 67121.7594499997,
+        "min": 0.0,
+        "max": 66400000.0
+      },
+      "cicids2018_benign": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 3132.367,
+        "std": 118443.65875924854,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 7965500.0
+      },
+      "cicids2018_attack": {
+        "finite_count": 100000,
+        "missing_pct": 0.0,
+        "mean": 0.0,
+        "std": 0.0,
+        "median": 0.0,
+        "p05": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "shift_2017_train_vs_2018_benign": {
+        "psi": 0.0,
+        "ks": 0.08953,
+        "wasserstein": 545701.2127723022
+      },
+      "shift_2017_train_vs_2018_attack": {
+        "psi": 0.0,
+        "ks": 0.09135000000000004,
+        "wasserstein": 548833.5797723023
+      }
+    }
+  ],
+  "ablations_cicids2017_test": {
+    "baseline": {
+      "binary": {
+        "accuracy": 0.99919,
+        "precision": 0.9969447708578143,
+        "recall": 0.9982938165558628,
+        "f1": 0.9976188376400035,
+        "roc_auc": 0.9999692426717024
+      },
+      "multiclass": {
+        "accuracy": 0.99867,
+        "macro_f1": 0.8227988225380464,
+        "weighted_f1": 0.9986944671004675
+      }
+    },
+    "destination_port_median_masked": {
+      "binary": {
+        "accuracy": 0.99299,
+        "precision": 0.9721288677714683,
+        "recall": 0.987056539389304,
+        "f1": 0.9795358341847905,
+        "roc_auc": 0.9994949982318249,
+        "disagreement_rate": 0.0062
+      },
+      "multiclass": {
+        "accuracy": 0.9814,
+        "macro_f1": 0.5508195113359864,
+        "weighted_f1": 0.9827844973068778,
+        "disagreement_rate": 0.01794
+      }
+    },
+    "act_data_pkt_fwd_median_masked": {
+      "binary": {
+        "accuracy": 0.99915,
+        "precision": 0.9969440526563235,
+        "recall": 0.9980584809083956,
+        "f1": 0.9975009555170082,
+        "roc_auc": 0.9999675184750997,
+        "disagreement_rate": 4e-05
+      },
+      "multiclass": {
+        "accuracy": 0.99866,
+        "macro_f1": 0.8227914575909289,
+        "weighted_f1": 0.9986844652897563,
+        "disagreement_rate": 1e-05
+      }
+    },
+    "combined_both_masked": {
+      "binary": {
+        "accuracy": 0.9923,
+        "precision": 0.9739470763479176,
+        "recall": 0.9809378125551568,
+        "f1": 0.9774299448938915,
+        "roc_auc": 0.9992433534210967,
+        "disagreement_rate": 0.00689
+      },
+      "multiclass": {
+        "accuracy": 0.98128,
+        "macro_f1": 0.5504553090616482,
+        "weighted_f1": 0.9826578579340522,
+        "disagreement_rate": 0.01806
+      }
+    },
+    "destination_port_permutation": {
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "binary_f1_mean": 0.9287532562197747,
+      "binary_f1_std": 0.0008436807312292383,
+      "binary_roc_auc_mean": 0.9946401827129261,
+      "binary_roc_auc_std": 0.00012081580080434172,
+      "binary_disagreement_mean": 0.022326000000000002,
+      "multiclass_macro_f1_mean": 0.5429229309391586,
+      "multiclass_macro_f1_std": 0.002426143800633977,
+      "multiclass_disagreement_mean": 0.025539999999999997
+    }
+  },
+  "ablations_cicids2018_sample": {
+    "baseline_with_imputed_act_data_pkt_fwd": {
+      "binary": {
+        "accuracy": 0.501545,
+        "precision": 0.8759124087591241,
+        "recall": 0.0036,
+        "f1": 0.0071705291252950375,
+        "roc_auc": 0.7654242009000001
+      },
+      "multiclass": {
+        "accuracy": 0.509665,
+        "macro_f1": 0.11347378725956259,
+        "weighted_f1": 0.35325014784888553
+      }
+    },
+    "destination_port_median_masked": {
+      "binary": {
+        "accuracy": 0.49956,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "roc_auc": 0.5859226279,
+        "disagreement_rate": 0.001985
+      },
+      "multiclass": {
+        "accuracy": 0.498845,
+        "macro_f1": 0.07395991209527633,
+        "weighted_f1": 0.3328196044287435,
+        "disagreement_rate": 0.011295
+      }
+    },
+    "destination_port_permutation": {
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "binary_f1_mean": 0.035011793297818686,
+      "binary_f1_std": 0.0006550346825337621,
+      "binary_roc_auc_mean": 0.60197631914,
+      "binary_roc_auc_std": 0.000668210487509861,
+      "binary_disagreement_mean": 0.010492999999999999,
+      "multiclass_macro_f1_mean": 0.06866157386849692,
+      "multiclass_macro_f1_std": 0.00020921727396488012,
+      "multiclass_disagreement_mean": 0.018204
+    }
+  }
+}

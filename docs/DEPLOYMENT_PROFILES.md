@@ -26,16 +26,6 @@ AI-NIDS provides four resource-bounded deployment profiles defined in `ml/infere
 - **`server`**: Single-worker, multi-threaded Linux production WSGI server (`workers=1, threads=4, xgb_threads=2`) with lazy SHAP and SQLite WAL / PostgreSQL pooling.
 - **`high_performance`**: Multi-worker/high-core servers (`workers=2, threads=8, xgb_threads=4, torch_threads=4, max_batch_size=1000`) with eager SHAP initialization (`shap_lazy=False`) for minimal first-request SHAP latency.
 
-### Phase 8 Live-Flow Pipeline Benchmarks (`scripts/validate_stage8_7.py`)
-Measured across 30 controlled flows (8 traffic categories) on Linux `7.3.8-300.fc45.x86_64`, Intel Core i7-1255U:
-
-| Profile | Collector Buffer / Ingestion Queue | Throughput (flows/s) | Avg Latency (ms) | P95 Latency (ms) | RSS Memory (MB) |
-|---|---|---:|---:|---:|---:|
-| `edge` | `500` / `250` | 229.12 | 4.364 | 12.651 | 248.05 |
-| `desktop` | `2000` / `1000` | 17.91 | 55.849 | 25.771 | 1033.51 |
-| `server` | `10000` / `5000` | 17.54 | 57.011 | 24.198 | 1036.65 |
-| `high_performance` | `20000` / `10000` | 95.91 | 10.427 | 23.813 | 1096.02 |
-
 ---
 
 ## 2. Profile Selection & Environment Overrides
@@ -89,3 +79,14 @@ During `create_app()`, `Config.init_app(app)` invokes `apply_profile_to_config(a
 `get_hardware_info()` collects host metadata for diagnostics and `app.config['HARDWARE_INFO']`:
 - Returned keys: `os`, `os_release`, `architecture`, `cpu_model`, `cpu_logical_cores`, `total_ram_gb`, `available_ram_gb`, `python_version`, `is_arm64`, `is_windows`, `is_linux`.
 - **Strictly informational:** Never raises if `/proc/meminfo` or `/proc/cpuinfo` is absent (returns `None` for unavailable RAM fields on non-Linux or restricted environments) and never alters model predictions or profile selection automatically.
+
+---
+
+## 5. Phase 8 Live Collector & Ingestion Profile Scaling
+
+| Profile | Collector `max_flows` | Collector `buffer_size` | Ingestion `queue_maxsize` | Measured Throughput (`validate_stage8_7.py`) | Measured RSS |
+|---|---:|---:|---:|---:|---:|
+| `edge` | 2,000 | 500 | 250 | 236.92 flows/s | 248.25 MB |
+| `desktop` | 10,000 | 2,000 | 1,000 | 9.72 flows/s (lazy SHAP cold start) | 1030.76 MB |
+| `server` | 50,000 | 10,000 | 5,000 | 17.97 flows/s (lazy SHAP cold start) | 1034.51 MB |
+| `high_performance` | 100,000 | 20,000 | 10,000 | 92.43 flows/s | 1095.03 MB |

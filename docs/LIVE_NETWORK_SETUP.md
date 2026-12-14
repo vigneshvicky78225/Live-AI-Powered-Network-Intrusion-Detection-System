@@ -1,61 +1,79 @@
-# Live Network Collector Setup Guide (Phase 8)
+# Live Network Setup Guide (Phase 8 — NFStream Collector)
 
-## Overview
-AI-NIDS uses **NFStream (`nfstream >= 6.5`)** in a standalone collector process (`collectors/nfstream_collector.py`, `scripts/run_live_collector.py`) to observe traffic passively and forward normalized 48-feature `InternalFlowRecord` batches to `POST /api/v1/live/ingest`.
-
-> **Passive IDS Boundary:** The collector only reads traffic. It never drops, modifies, injects, or blocks packets.
+**Scope:** Passive network-flow collection using `NFStream` (`nfstream==6.6.0`) isolated from the Flask/Gunicorn web application.  
+**Boundary:** AI-NIDS is a **passive** Network Intrusion Detection System. It never blocks, drops, modifies, or injects network packets, and does not replace a firewall or inline IPS.
 
 ---
 
-## Supported Platforms & Prerequisites
-- **OS:** Linux (`x86_64` and `ARM64` SBCs such as Raspberry Pi 4/5 with `libpcap`).
-- **Python:** `3.10–3.12` inside `.venv`.
-- **Dependencies:** `nfstream==6.6.0` (already installed in `.venv`).
+## 1. Supported Platforms & Dependencies
+
+| Platform | Support | Requirements |
+|---|---|---|
+| **Linux (`x86_64` & `ARM64` / Raspberry Pi)** | Supported | Python 3.12, `nfstream>=6.5` (`6.6.0` verified), `libpcap` (`libpcap-dev` / `libpcap`), `CAP_NET_RAW` + `CAP_NET_ADMIN` for live interface capture |
+| **PCAP Replay Mode (`mode=pcap`)** | Supported (All Linux) | Unprivileged user; no `CAP_NET_RAW` required |
+
+Verify installation:
+```bash
+.venv/bin/python -c "import nfstream; print(nfstream.__version__)"
+```
 
 ---
 
-## Capture Modes & Privileges
+## 2. Privilege Isolation (Recommended Production Architecture)
 
-### 1. Offline PCAP Replay (No Elevated Privileges Required)
+Run the **Flask/Gunicorn web app** (`deploy/ai-nids.service`) with **zero** network-capture privileges, and run the **NFStream collector** (`deploy/ai-nids-collector.service`) in a separate process with minimal capabilities:
+
+```bash
+# Grant live-capture capability only if running outside systemd AmbientCapabilities:
+sudo setcap cap_net_raw,cap_net_admin=eip /opt/ai-nids/.venv/bin/python3
+```
+
+---
+
+## 3. Collector Configuration (Environment Variables)
+
+```bash
+AI_NIDS_COLLECTOR_ENABLED=true
+AI_NIDS_COLLECTOR_MODE=interface          # 'pcap' or 'interface'
+AI_NIDS_COLLECTOR_INTERFACE=eth0          # Required when mode=interface
+AI_NIDS_COLLECTOR_PCAP=                   # Required when mode=pcap
+AI_NIDS_COLLECTOR_IDLE_TIMEOUT=30         # Seconds before idle flow expiration
+AI_NIDS_COLLECTOR_ACTIVE_TIMEOUT=120      # Seconds before active flow expiration
+AI_NIDS_COLLECTOR_MAX_FLOWS=10000         # Profile defaults: edge=2000, desktop=10000, server=50000, high_performance=100000
+AI_NIDS_COLLECTOR_BUFFER_SIZE=2000        # Profile defaults: edge=500, desktop=2000, server=10000, high_performance=20000
+AI_NIDS_COLLECTOR_BACKPRESSURE=drop_oldest
+AI_NIDS_COLLECTOR_MAX_RETRIES=2
+AI_NIDS_COLLECTOR_STAT_INTERVAL=10
+AI_NIDS_COLLECTOR_LOG_LEVEL=INFO
+```
+
+---
+
+## 4. Running PCAP Replay vs Live Interface Capture
+
+### Offline PCAP Replay (Unprivileged)
 ```bash
 .venv/bin/python scripts/run_live_collector.py \
   --mode pcap \
   --pcap /path/to/capture.pcap \
-  --profile desktop
+  --profile desktop \
+  --api-url http://127.0.0.1:5000/api/v1/live/ingest \
+  --api-key "<YOUR_API_KEY>"
 ```
 
-### 2. Live Network Interface Capture (`CAP_NET_RAW` Required)
-Never run the Flask/Gunicorn web server as root. Instead, isolate the collector process and grant `CAP_NET_RAW` only to the collector binary or systemd service:
-
-- **Option A — Systemd Service Isolation (Recommended):**
-  Use [deploy/ai-nids-collector.service](file:///home/vicky/Downloads/Final_Year_Project/AI-Powered-Network-Intrusion-Detection-System-main/deploy/ai-nids-collector.service), which sets `AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN` and `NoNewPrivileges=true` while running as user `ainids`.
-- **Option B — Linux File Capabilities (Direct CLI):**
-  ```bash
-  sudo setcap cap_net_raw,cap_net_admin=eip $(readlink -f .venv/bin/python)
-  ```
-- **Running Collector Against Flask API:**
-  ```bash
-  .venv/bin/python scripts/run_live_collector.py \
-    --mode interface \
-    --interface eth0 \
-    --profile edge \
-    --api-url http://127.0.0.1:5000/api/v1/live/ingest \
-    --api-key <YOUR_API_KEY>
-  ```
+### Live Interface Capture (Requires `CAP_NET_RAW`)
+```bash
+.venv/bin/python scripts/run_live_collector.py \
+  --mode interface \
+  --interface eth0 \
+  --profile edge \
+  --api-url http://127.0.0.1:5000/api/v1/live/ingest \
+  --api-key "<YOUR_API_KEY>"
+```
 
 ---
 
-## Collector Environment Variables
+## 5. Known Platform & Environment Limitations
 
-| Variable | Default | Description |
-|---|---|---|
-| `AI_NIDS_COLLECTOR_ENABLED` | `false` | Enables collector configuration |
-| `AI_NIDS_COLLECTOR_MODE` | `pcap` | `pcap` or `interface` |
-| `AI_NIDS_COLLECTOR_PCAP` | `""` | Path to PCAP file when `mode=pcap` |
-| `AI_NIDS_COLLECTOR_INTERFACE` | `""` | Interface name (e.g. `eth0`, `lo`) when `mode=interface` |
-| `AI_NIDS_COLLECTOR_IDLE_TIMEOUT` | `30` | Flow idle expiration timeout (seconds) |
-| `AI_NIDS_COLLECTOR_ACTIVE_TIMEOUT` | `120` | Flow active expiration timeout (seconds) |
-| `AI_NIDS_COLLECTOR_MAX_FLOWS` | profile-based | Max flows (`0` = unlimited) |
-| `AI_NIDS_COLLECTOR_BUFFER_SIZE` | profile-based | `edge=500`, `desktop=2000`, `server=10000`, `high_performance=20000` |
-| `AI_NIDS_COLLECTOR_BACKPRESSURE` | `drop_oldest` | `drop_oldest` or `block` |
-| `AI_NIDS_COLLECTOR_MAX_RETRIES` | `2` | Retries on transient interface errors |
+- Unprivileged containers/sandboxes without `CAP_NET_RAW` fail live capture with `CollectorPermissionError` (`Unable to activate source`). Use PCAP replay in unprivileged CI/test environments.
+- Live capture is passive; use external firewall tooling if blocking is required.

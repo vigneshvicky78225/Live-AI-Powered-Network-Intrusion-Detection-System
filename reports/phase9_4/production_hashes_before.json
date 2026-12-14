@@ -1,0 +1,114 @@
+{
+  "artifacts": {
+    "models/xgboost_binary_model.pkl": {
+      "path": "models/xgboost_binary_model.pkl",
+      "size_bytes": 502512,
+      "sha256": "ff1325a12a6ea125aee71ce99485eae0ef5c290a0af8d3ea9aaf5e984caefad4"
+    },
+    "models/xgboost_model.pkl": {
+      "path": "models/xgboost_model.pkl",
+      "size_bytes": 4949398,
+      "sha256": "2bf51fdfeff9ebe76788b68aab61bcc718c4afbd2cf90ff5a128ca18380e0e48"
+    },
+    "models/autoencoder_model.pt": {
+      "path": "models/autoencoder_model.pt",
+      "size_bytes": 32034,
+      "sha256": "d7be00e9d42e66f8e76c898f747b1685baecfc9d926bb5aa88c6461762d5e8ed"
+    },
+    "models/autoencoder_config.json": {
+      "path": "models/autoencoder_config.json",
+      "size_bytes": 1572,
+      "sha256": "9db36ea747c7176975619f9c4c0be8ba51490f3f75fdec1fbf8110e0db8e6f9d"
+    },
+    "models/autoencoder_threshold.json": {
+      "path": "models/autoencoder_threshold.json",
+      "size_bytes": 1200,
+      "sha256": "bd462f44660d1ea9d16e2f4bec63b681557d7433783041658c8653012972e8bf"
+    },
+    "models/ensemble_config.json": {
+      "path": "models/ensemble_config.json",
+      "size_bytes": 2012,
+      "sha256": "7fb4f2dd2d51b55d13495264df0194fa035cd54f5ff02d8befb87e430dbf9c21"
+    },
+    "models/feature_config.json": {
+      "path": "models/feature_config.json",
+      "size_bytes": 4053,
+      "sha256": "40907d4e9714542ad11a02a97a9b1c988b24342d5285b5a520084bde33c355e4"
+    },
+    "models/preprocessor.pkl": {
+      "path": "models/preprocessor.pkl",
+      "size_bytes": 3992,
+      "sha256": "6f5e99eb594a05ca95ec18c2bfb251082f2a1e8a6524b5bf96cd52e7b7b93904"
+    },
+    "models/training_report.json": {
+      "path": "models/training_report.json",
+      "size_bytes": 4670,
+      "sha256": "9f05c4ab1115272951b2abc2ddf72b3eec381e888d5ee6860443877737eea846"
+    }
+  },
+  "feature_order": [
+    "Destination Port",
+    "Total Length of Fwd Packets",
+    "Total Length of Bwd Packets",
+    "Fwd Packet Length Max",
+    "Fwd Packet Length Min",
+    "Fwd Packet Length Mean",
+    "Fwd Packet Length Std",
+    "Bwd Packet Length Min",
+    "Bwd Packet Length Mean",
+    "Bwd Packet Length Std",
+    "Flow Bytes/s",
+    "Flow IAT Mean",
+    "Flow IAT Std",
+    "Flow IAT Min",
+    "Fwd IAT Total",
+    "Fwd IAT Mean",
+    "Fwd IAT Std",
+    "Fwd IAT Max",
+    "Fwd IAT Min",
+    "Bwd IAT Total",
+    "Bwd IAT Mean",
+    "Bwd IAT Std",
+    "Bwd IAT Max",
+    "Bwd IAT Min",
+    "Fwd PSH Flags",
+    "Fwd Header Length",
+    "Bwd Header Length",
+    "Fwd Packets/s",
+    "Bwd Packets/s",
+    "Min Packet Length",
+    "Packet Length Std",
+    "Packet Length Variance",
+    "FIN Flag Count",
+    "PSH Flag Count",
+    "ACK Flag Count",
+    "URG Flag Count",
+    "Down/Up Ratio",
+    "Average Packet Size",
+    "Init_Win_bytes_forward",
+    "Init_Win_bytes_backward",
+    "act_data_pkt_fwd",
+    "min_seg_size_forward",
+    "Active Mean",
+    "Active Std",
+    "Active Max",
+    "Active Min",
+    "Idle Mean",
+    "Idle Std"
+  ],
+  "ensemble_config": {
+    "strategy": "hybrid_ids",
+    "hybrid_weights": {
+      "xgboost_binary": 0.6,
+      "xgboost": 0.4,
+      "autoencoder": 0.0
+    },
+    "threshold": 0.7
+  },
+  "preprocessing_config": {
+    "scaler_type": "standard",
+    "n_features": 48,
+    "imputer_strategy": "median",
+    "fitted": true
+  }
+}

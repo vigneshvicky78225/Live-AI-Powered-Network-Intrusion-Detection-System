@@ -165,8 +165,6 @@ We use **`shap.TreeExplainer`** on the multiclass XGBoost model (`reports/shap_e
 
 ---
 
-## 7. Live Flow Feature Extraction Compatibility (Phase 8)
+## Live Flow Feature Extraction Parity (Phase 8)
 
-- Live and PCAP-replayed flows collected by `NFStreamCollector` (`nfstream==6.6.0`) are mapped by `CICIDS2017FeatureExtractor` (`collectors/feature_extractor.py`) into the exact 48 `selected_features` schema and passed through the saved `DataPreprocessor.transform()` without refitting.
-- Compatibility classification: **20 Exact**, **3 Equivalent** (`Fwd/Bwd Header Length`, `min_seg_size_forward`), **25 Approximate** (1 ms timestamp quantization on IAT/rates/Active-Idle + unique-packet dispersion without CICFlowMeter's packet-0 double-count), and **0 Unavailable** (see [FLOW_FEATURE_MAPPING.md](file:///home/vicky/Downloads/Final_Year_Project/AI-Powered-Network-Intrusion-Detection-System-main/docs/FLOW_FEATURE_MAPPING.md)).
-- Controlled synthetic PCAP validation (`scripts/validate_stage8_7.py`) verifies end-to-end pipeline execution and remains strictly separate from formal offline CICIDS2017 test evaluation (`374,910` rows).
+When ingesting live or PCAP network traffic via `NFStreamCollector` + `CICIDS2017FeatureExtractor` (`collectors/feature_extractor.py`), all 48 features are preserved in exact `models/feature_config.json` order and transformed through the saved `DataPreprocessor` without refitting (`20 Exact`, `3 Equivalent`, `25 Approximate`, `0 Unavailable`). See [FLOW_FEATURE_MAPPING.md](FLOW_FEATURE_MAPPING.md) and [FEATURE_MAPPING_STAGE8.4.md](FEATURE_MAPPING_STAGE8.4.md).

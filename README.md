@@ -37,7 +37,7 @@
 <td align="center"><img src="https://img.shields.io/badge/99.86%25%20(Macro%200.8760)-blue?style=flat-square" alt="Multiclass Accuracy"/></td>
 <td align="center"><img src="https://img.shields.io/badge/23.6ms%20(p50)-brightgreen?style=flat-square" alt="Median Latency"/></td>
 <td align="center"><img src="https://img.shields.io/badge/374,910%20CICIDS2017%20rows-orange?style=flat-square" alt="Test Split"/></td>
-<td align="center"><img src="https://img.shields.io/badge/164%20passed-purple?style=flat-square" alt="Tests"/></td>
+<td align="center"><img src="https://img.shields.io/badge/76%20passed-purple?style=flat-square" alt="Tests"/></td>
 <td align="center"><img src="https://img.shields.io/badge/Hardened%20Headers%20%26%20CORS-red?style=flat-square" alt="Security"/></td>
 </tr>
 </table>
@@ -87,7 +87,7 @@
 </tr>
 <tr>
 <td>Unverified claims</td>
-<td><strong>Leakage-free 70/15/15 split</strong> (331,200 duplicates removed before splitting), NFStream live-flow integration, &amp; 164 passing <code>pytest</code> checks</td>
+<td><strong>Leakage-free 70/15/15 split</strong> (331,200 duplicates removed before splitting) &amp; 76 passing <code>pytest</code> checks</td>
 </tr>
 </table>
 
@@ -913,6 +913,17 @@ Final-Year B.Tech Information Technology Project
 [System Architecture](docs/SYSTEM_ARCHITECTURE.md) •
 [Machine Learning](docs/MACHINE_LEARNING.md) •
 [API Reference](docs/API_REFERENCE.md) •
+[Live Network Setup](docs/LIVE_NETWORK_SETUP.md) •
+[Phase 8 Final Report](docs/PHASE8_FINAL_REPORT.md) •
 [Operations & SBC Guide](docs/OPERATIONS_AND_SBC_OPTIMIZATION_GUIDE.md)
 
 </div>
+
+---
+
+## Phase 8: Passive Live Network Traffic Collection & Real-Time Integration
+
+- **Standalone Passive Collector (`collectors/nfstream_collector.py`):** Uses `NFStream` (`6.6.0`) + `CICIDS2017NFPlugin` in an isolated process (`deploy/ai-nids-collector.service`) for offline PCAP replay and optional `CAP_NET_RAW` live interface capture. **AI-NIDS is strictly a passive IDS** and does not block, modify, or terminate network traffic.
+- **48-Feature Compatibility (`collectors/feature_extractor.py`):** Extracts all 48 ordered CICIDS2017 features (`20 Exact`, `3 Equivalent`, `25 Approximate`, `0 Unavailable`) and transforms them through the saved `DataPreprocessor` without refitting.
+- **Bounded Ingestion & Live Dashboard (`detection/live_ingestion.py`, `/live`):** Queues flows through `LiveFlowIngestionService` (`POST /api/v1/live/ingest`), persists metadata/alerts via idempotent schema migrations (`app/models/migrations.py`) and retention cleanup (`app/models/retention.py`), and displays live integrity counts and detections at `/live`.
+- **Verification:** `159 passed` across the full `pytest` suite. See [docs/PHASE8_FINAL_REPORT.md](docs/PHASE8_FINAL_REPORT.md), [docs/LIVE_NETWORK_SETUP.md](docs/LIVE_NETWORK_SETUP.md), [docs/FLOW_FEATURE_MAPPING.md](docs/FLOW_FEATURE_MAPPING.md), and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).

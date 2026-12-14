@@ -67,7 +67,6 @@ Upgrade `pip` and install project dependencies:
 Key verified package versions in `.venv`:
 - **Web & WSGI:** `Flask==3.0.0`, `Flask-SQLAlchemy==3.1.1`, `Flask-Login==0.6.3`, `Flask-WTF==1.2.1`, `Flask-Cors==4.0.0`, `SQLAlchemy==2.1.10`, `gunicorn==21.2.0`
 - **ML & Explainability:** `numpy==1.26.4`, `pandas==2.3.3`, `scikit-learn==1.9.1`, `scipy==1.17.1`, `xgboost==2.1.4`, `torch==2.15.0`, `shap==0.49.1`, `matplotlib==3.11.2`, `joblib==1.6.0`
-- **Live Flow Collection:** `nfstream==6.6.0` (see [LIVE_NETWORK_SETUP.md](file:///home/vicky/Downloads/Final_Year_Project/AI-Powered-Network-Intrusion-Detection-System-main/docs/LIVE_NETWORK_SETUP.md) for `CAP_NET_RAW` setup and `deploy/ai-nids-collector.service`)
 - **Testing:** `pytest==9.2.0`
 
 ---
@@ -253,3 +252,16 @@ If `MachineLearningCVE/` is not present:
 - **`422 Unprocessable Entity` on `/api/v1/detect`:** Incoming flow is missing one or more of the 48 required features, or contains `NaN`, `Infinity`, nested dicts/lists, or an out-of-range `Destination Port` (`< 0` or `> 65535`).
 - **`400 Bad Request` on `/api/v1/detect/batch`:** Payload is empty or exceeds `MAX_DETECT_BATCH_SIZE` (500 flows).
 - **Matplotlib `/home/.../.config/matplotlib` read-only warning:** Harmless; Matplotlib falls back to a temporary directory. Set `MPLCONFIGDIR=/tmp/matplotlib` to silence it.
+
+---
+
+## Live Network Collection & Maintenance Commands (Phase 8)
+
+- **PCAP Replay to Live Ingestion API:**
+  ```bash
+  .venv/bin/python scripts/run_live_collector.py --mode pcap --pcap capture.pcap --api-url http://127.0.0.1:5000/api/v1/live/ingest --api-key "<KEY>"
+  ```
+- **Live Interface Capture (requires `CAP_NET_RAW`):** See [docs/LIVE_NETWORK_SETUP.md](LIVE_NETWORK_SETUP.md) and `deploy/ai-nids-collector.service`.
+- **Apply Idempotent Schema Migrations:** `.venv/bin/flask --app wsgi:application db-migrate`
+- **Run Retention Cleanup:** `.venv/bin/flask --app wsgi:application cleanup-retention --days 30 --alert-days 30`
+- **Troubleshooting:** See [docs/TROUBLESHOOTING.md](TROUBLESHOOTING.md).

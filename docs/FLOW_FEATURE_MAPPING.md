@@ -1,16 +1,26 @@
-# Live Flow-to-Model Feature Mapping Overview
+# Live Flow to 48-Feature Model Mapping
 
-AI-NIDS expects the **exact 48 ordered features** defined in `models/feature_config.json` and `models/preprocessor.pkl`.
+This document summarizes how `collectors/nfstream_collector.py` (`CICIDS2017NFPlugin`) and `collectors/feature_extractor.py` (`CICIDS2017FeatureExtractor`) convert live/PCAP network packets into the exact **48 ordered features** defined in `models/feature_config.json` and `models/preprocessor.pkl`.
 
-The adapter `CICIDS2017FeatureExtractor` (`collectors/feature_extractor.py`) transforms `InternalFlowRecord` telemetry produced by `CICIDS2017NFPlugin` (`collectors/nfstream_collector.py`) into this 48-feature schema without refitting the scaler or guessing missing fields.
+For the complete row-by-row 48-feature table, see [FEATURE_MAPPING_STAGE8.4.md](file:///home/vicky/Downloads/Final_Year_Project/AI-Powered-Network-Intrusion-Detection-System-main/docs/FEATURE_MAPPING_STAGE8.4.md).
 
-## Compatibility Breakdown
-- **Exact (`20` features):** Direct parity with `data/processed/train.csv` (`Destination Port`, `Total Length of Fwd/Bwd Packets`, `Fwd Packet Length {Max,Min,Mean,Std}`, `Bwd Packet Length {Min,Mean,Std}`, `Fwd PSH Flags`, `Min Packet Length`, `{FIN,PSH,ACK,URG} Flag Count` binary `{0,1}` indicators, `Down/Up Ratio` integer floor, `Init_Win_bytes_{forward,backward}` `-1` sentinel, `act_data_pkt_fwd`).
-- **Equivalent (`3` features):** `Fwd Header Length`, `Bwd Header Length`, `min_seg_size_forward` (exact TCP `doff * 4`; clean `8B` UDP/ICMP headers and `0.0` `min_seg_size_forward` on non-TCP).
-- **Approximate (`25` features):**
-  - **16 Temporal & Rate Features** (`Flow Bytes/s`, `Fwd/Bwd Packets/s`, `Flow/Fwd/Bwd IAT *`): NFStream `packet.time` has `1 ms` (`1000 µs`) granularity; sub-ms flow durations (`duration_ms == 0`) clamp rates to `0.0` instead of `Inf`.
-  - **3 All-Packet Dispersion Features** (`Packet Length Std`, `Packet Length Variance`, `Average Packet Size`): Unique-packet `ddof=1` and `sum / N` (avoids CICFlowMeter's packet-0 double-count quirk).
-  - **6 Active/Idle Features** (`Active {Mean,Std,Max,Min}`, `Idle {Mean,Std}`): `5,000,000 µs` inactivity state machine at `1 ms` resolution.
-- **Unavailable (`0` features):** None. Missing `flow_stats` or invalid ports raise `FeatureExtractionError`.
+---
 
-For the complete 48-row feature-by-feature table, see [docs/FEATURE_MAPPING_STAGE8.4.md](file:///home/vicky/Downloads/Final_Year_Project/AI-Powered-Network-Intrusion-Detection-System-main/docs/FEATURE_MAPPING_STAGE8.4.md).
+## 1. Compatibility Summary
+
+| Classification | Count | Summary |
+|---|---:|---|
+| **Exact** | **20** | `Destination Port`, `Total Length of Fwd/Bwd Packets`, `Fwd Packet Length {Max,Min,Mean,Std}`, `Bwd Packet Length {Min,Mean,Std}`, `Fwd PSH Flags`, `Min Packet Length`, `{FIN,PSH,ACK,URG} Flag Count`, `Down/Up Ratio`, `Init_Win_bytes_{forward,backward}`, `act_data_pkt_fwd` |
+| **Equivalent** | **3** | `Fwd Header Length`, `Bwd Header Length`, `min_seg_size_forward` (exact TCP `doff * 4`; clean `8B` UDP/ICMP headers and `0.0` non-TCP `min_seg_size_forward`) |
+| **Approximate** | **25** | `Flow Bytes/s`, `Fwd/Bwd Packets/s` (3 rates), `Flow/Fwd/Bwd IAT *` (13 IATs at 1 ms quantization), `Packet Length Std/Variance`, `Average Packet Size` (3 unique-packet dispersion stats), `Active {Mean,Std,Max,Min}`, `Idle {Mean,Std}` (6 burst stats at 1 ms quantization) |
+| **Unavailable** | **0** | Missing `flow_stats` or TCP metadata raises `FeatureExtractionError` explicitly instead of silent zero-filling |
+
+---
+
+## 2. Key Training-Data Parity Rules (`data/processed/train.csv`)
+
+1. **Binary Flag Encoding (`{0.0, 1.0}`):** `FIN Flag Count`, `PSH Flag Count`, `ACK Flag Count`, `URG Flag Count`, and `Fwd PSH Flags` are encoded as `0.0` or `1.0` presence indicators (verified max `1.0` across all `1,749,680` training rows), while raw per-packet counts remain in `InternalFlowRecord.tcp_metadata`.
+2. **Sample Standard Deviation (`ddof=1`):** Computed in O(1) memory per flow using Welford online accumulators (`0.0` when `n < 2`).
+3. **`Init_Win_bytes_{forward,backward}` `-1` Sentinel:** Initialized to `-1` and preserved as `-1.0` for non-TCP or unseen directions.
+4. **Millisecond-to-Microsecond Conversion:** NFStream packet timestamps (`ms`) are multiplied by `1000.0` to match CICIDS2017 microsecond units; sub-millisecond durations (`flow_duration_ms == 0`) clamp rates to `0.0` to guarantee finite inputs.
+5. **No Refitting:** Extracted 48-feature DataFrames pass directly through `DataPreprocessor.transform()` from `models/preprocessor.pkl`.

@@ -129,3 +129,8 @@ All active models operate on the same **48 ordered features** defined in `models
   - Query live operational counts from `Alert` and `NetworkFlow` (`0` / empty lists when DB is empty) and read offline evaluation metrics from `reports/evaluation_report.json`.
 - **Authentication & Error Handling (`app/routes/auth.py`, `app/routes/forms.py`, `app/__init__.py:register_error_handlers`):**
   - Session-based login (`Flask-Login`), `RegistrationForm` (`password2` aligned with `app/templates/register.html`), API key generation/revocation, and JSON/HTML handlers for `400`, `401`, `403`, `404`, and `500`.
+- **Phase 8 Live Flow Collection & Ingestion (`collectors/nfstream_collector.py`, `collectors/feature_extractor.py`, `detection/live_ingestion.py`):**
+  - `NFStreamCollector` + `CICIDS2017NFPlugin` capture packets passively (`pcap` or `interface` with `CAP_NET_RAW`) into `BoundedFlowBuffer` and normalize into `InternalFlowRecord`.
+  - `CICIDS2017FeatureExtractor` maps `flow_stats` into the exact 48 ordered model features (`20 Exact`, `3 Equivalent`, `25 Approximate`, `0 Unavailable`).
+  - `LiveFlowIngestionService` decouples capture from `DetectionEngine` via a bounded `queue.Queue`, deduplication cache, profile-enforced SHAP, `app/models/migrations.py`, `app/models/retention.py`, `/api/v1/live/*`, and `/live` (`live_monitor.html`).
+  - **Passive IDS Boundary:** AI-NIDS does not block packets, modify traffic, or perform inline IPS actions.

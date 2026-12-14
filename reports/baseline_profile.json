@@ -1,0 +1,187 @@
+{
+  "generated_at": "2026-12-10T18:50:54.996931+00:00",
+  "hardware": {
+    "os": "Linux",
+    "os_release": "7.3.8-300.fc45.x86_64",
+    "architecture": "x86_64",
+    "cpu_model": "12th Gen Intel(R) Core(TM) i7-1255U",
+    "cpu_logical_cores": 12,
+    "total_ram_gb": 15.31,
+    "available_ram_gb": 9.08,
+    "python_version": "3.12.16",
+    "profile": "default (unset)"
+  },
+  "startup": {
+    "cold": {
+      "import_s": 46.115,
+      "create_app_s": 14.994,
+      "total_cold_startup_s": 61.11,
+      "idle_rss_mb": 1010.46,
+      "peak_rss_mb": 1010.46
+    },
+    "model_manager_load_s": 11.135,
+    "warm_create_app_s": 4.113
+  },
+  "memory": {
+    "rss_mb": 1209.76,
+    "peak_rss_mb": 1209.76
+  },
+  "single_flow_with_shap": {
+    "requests": 100,
+    "ok": 100,
+    "errors": 0,
+    "avg_ms": 288.826,
+    "median_ms": 287.509,
+    "p95_ms": 371.378,
+    "p99_ms": 570.264,
+    "min_ms": 202.394,
+    "max_ms": 570.264,
+    "throughput_rps": 3.46,
+    "cpu_utilization_pct": 756.0
+  },
+  "single_flow_without_shap": {
+    "requests": 100,
+    "ok": 100,
+    "errors": 0,
+    "avg_ms": 155.949,
+    "median_ms": 152.029,
+    "p95_ms": 227.471,
+    "p99_ms": 251.234,
+    "min_ms": 97.228,
+    "max_ms": 251.234,
+    "throughput_rps": 6.41,
+    "cpu_utilization_pct": 789.3
+  },
+  "shap_standalone": {
+    "requests": 50,
+    "ok": 50,
+    "errors": 0,
+    "avg_ms": 148.861,
+    "median_ms": 152.388,
+    "p95_ms": 173.845,
+    "p99_ms": 184.96,
+    "min_ms": 117.698,
+    "max_ms": 184.96,
+    "throughput_rps": 6.72
+  },
+  "batch_inference": {
+    "1": {
+      "batch_size": 1,
+      "total_ms": 318.561,
+      "per_flow_ms": 318.561,
+      "throughput_flows_per_s": 3.14,
+      "returned": 1
+    },
+    "10": {
+      "batch_size": 10,
+      "total_ms": 3102.878,
+      "per_flow_ms": 310.288,
+      "throughput_flows_per_s": 3.22,
+      "returned": 10
+    },
+    "50": {
+      "batch_size": 50,
+      "total_ms": 15465.467,
+      "per_flow_ms": 309.309,
+      "throughput_flows_per_s": 3.23,
+      "returned": 50
+    },
+    "100": {
+      "batch_size": 100,
+      "total_ms": 29587.921,
+      "per_flow_ms": 295.879,
+      "throughput_flows_per_s": 3.38,
+      "returned": 100
+    },
+    "250": {
+      "batch_size": 250,
+      "total_ms": 76627.382,
+      "per_flow_ms": 306.51,
+      "throughput_flows_per_s": 3.26,
+      "returned": 250
+    },
+    "500": {
+      "batch_size": 500,
+      "total_ms": 138076.815,
+      "per_flow_ms": 276.154,
+      "throughput_flows_per_s": 3.62,
+      "returned": 419
+    }
+  },
+  "http_concurrency": {
+    "1": {
+      "requests": 20,
+      "ok": 20,
+      "errors": 0,
+      "avg_ms": 249.159,
+      "median_ms": 247.851,
+      "p95_ms": 273.042,
+      "p99_ms": 273.042,
+      "min_ms": 230.667,
+      "max_ms": 273.042,
+      "throughput_rps": 4.0
+    },
+    "5": {
+      "requests": 20,
+      "ok": 20,
+      "errors": 0,
+      "avg_ms": 974.79,
+      "median_ms": 891.132,
+      "p95_ms": 2007.756,
+      "p99_ms": 2007.756,
+      "min_ms": 614.126,
+      "max_ms": 2007.756,
+      "throughput_rps": 4.87
+    },
+    "10": {
+      "requests": 20,
+      "ok": 20,
+      "errors": 0,
+      "avg_ms": 1869.036,
+      "median_ms": 1661.231,
+      "p95_ms": 3529.102,
+      "p99_ms": 3529.102,
+      "min_ms": 569.526,
+      "max_ms": 3529.102,
+      "throughput_rps": 4.95
+    },
+    "20": {
+      "requests": 20,
+      "ok": 20,
+      "errors": 0,
+      "avg_ms": 4181.902,
+      "median_ms": 4094.378,
+      "p95_ms": 5385.557,
+      "p99_ms": 5385.557,
+      "min_ms": 3281.428,
+      "max_ms": 5385.557,
+      "throughput_rps": 3.7
+    }
+  },
+  "database_sqlite": {
+    "insert_100": {
+      "requests": 100,
+      "ok": 100,
+      "errors": 0,
+      "avg_ms": 27.391,
+      "median_ms": 18.199,
+      "p95_ms": 23.954,
+      "p99_ms": 728.131,
+      "min_ms": 15.006,
+      "max_ms": 728.131,
+      "throughput_rps": 36.51
+    },
+    "read_50": {
+      "requests": 50,
+      "ok": 50,
+      "errors": 0,
+      "avg_ms": 3.376,
+      "median_ms": 2.887,
+      "p95_ms": 3.67,
+      "p99_ms": 22.639,
+      "min_ms": 2.507,
+      "max_ms": 22.639,
+      "throughput_rps": 296.24
+    }
+  }
+}

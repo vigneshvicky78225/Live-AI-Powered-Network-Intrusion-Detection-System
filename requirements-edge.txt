@@ -1,0 +1,36 @@
+# AI-NIDS Edge / Low-Memory Runtime Dependencies
+# ==============================================
+# Minimal dependency set for edge / SBC deployments (AI_NIDS_PROFILE=edge).
+#
+# Intentionally excluded to minimize RAM and disk footprint:
+#   - torch, torch-geometric (Autoencoder disabled in edge profile)
+#   - shap, matplotlib, seaborn, plotly (SHAP disabled in edge profile; optional if enabled)
+#   - transformers, scapy (experimental / not part of core runtime)
+
+# Web Framework & Security
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+Flask-CORS==4.0.0
+Werkzeug==3.0.1
+Jinja2==3.1.2
+WTForms>=3.1.0
+SQLAlchemy>=2.0.23
+
+# Core Numerical & Tabular ML Inference
+numpy>=1.26.0,<2.0
+pandas>=2.1.0,<3.0
+scikit-learn>=1.3.0,<2.0
+xgboost>=2.0.0,<3.0
+joblib>=1.3.0,<2.0
+scipy>=1.11.4
+
+# Utilities & Auth
+python-dotenv==1.0.0
+requests>=2.31.0
+bcrypt>=4.1.1
+
+# Cross-Platform WSGI Servers
+gunicorn==21.2.0; platform_system != "Windows"
+waitress>=3.0.0; platform_system == "Windows"

@@ -398,6 +398,14 @@ class DataPreprocessor:
         if not self.fitted:
             raise ValueError("Preprocessor not fitted. Call fit_transform first.")
         
+        if isinstance(X, np.ndarray) and X.ndim == 2 and self.feature_columns and X.shape[1] == len(self.feature_columns) and np.issubdtype(X.dtype, np.number):
+            # Fast-path for already-aligned 2D numeric arrays (avoids DataFrame overhead)
+            X_arr = X if X.dtype in (np.float64, np.float32) else X.astype(np.float64, copy=False)
+            if np.isinf(X_arr).any():
+                X_arr = np.nan_to_num(X_arr, copy=True, nan=np.nan, posinf=np.nan, neginf=np.nan)
+            X_arr = self.imputer.transform(X_arr)
+            return self.scaler.transform(X_arr)
+
         if isinstance(X, dict) or (isinstance(X, list) and len(X) > 0 and isinstance(X[0], dict)):
             return self.transform_dict(X)
         

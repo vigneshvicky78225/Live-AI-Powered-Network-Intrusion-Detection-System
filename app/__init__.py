@@ -15,6 +15,7 @@ from flask_wtf.csrf import CSRFProtect
 from flask_cors import CORS
 
 from config import config, Config
+from utils.hardware import get_hardware_info
 
 # Initialize extensions
 db = SQLAlchemy()
@@ -43,9 +44,10 @@ def create_app(config_name=None):
     # Create Flask app
     app = Flask(__name__)
     
-    # Load configuration
+    # Load configuration and active deployment profile
     app.config.from_object(config[config_name])
     config[config_name].init_app(app)
+    app.config['HARDWARE_INFO'] = get_hardware_info()
     app.config['APP_START_TIME'] = datetime.now(timezone.utc)
     app.config['APP_START_MONOTONIC'] = time.monotonic()
     
@@ -82,9 +84,34 @@ def create_app(config_name=None):
     # Register error handlers
     register_error_handlers(app)
     
-    # Create database tables
+    # Create database tables & configure SQLite WAL mode for file-backed DBs
     with app.app_context():
+        if (
+            db.engine.dialect.name == 'sqlite'
+            and ':memory:' not in str(db.engine.url)
+            and app.config.get('SQLITE_WAL_MODE', True)
+        ):
+            from sqlalchemy import event
+            busy_ms = int(app.config.get('SQLITE_BUSY_TIMEOUT_MS', 5000))
+
+            def _set_sqlite_pragmas(dbapi_conn, _connection_record):
+                cursor = dbapi_conn.cursor()
+                cursor.execute('PRAGMA journal_mode=WAL;')
+                cursor.execute('PRAGMA synchronous=NORMAL;')
+                cursor.execute(f'PRAGMA busy_timeout={busy_ms};')
+                cursor.execute('PRAGMA foreign_keys=ON;')
+                cursor.close()
+
+            event.listen(db.engine, 'connect', _set_sqlite_pragmas)
+            with db.engine.connect() as conn:
+                conn.exec_driver_sql('PRAGMA journal_mode=WAL;')
+                conn.exec_driver_sql('PRAGMA synchronous=NORMAL;')
+                conn.exec_driver_sql(f'PRAGMA busy_timeout={busy_ms};')
+                conn.exec_driver_sql('PRAGMA foreign_keys=ON;')
+
         db.create_all()
+        from app.models.migrations import run_schema_migrations
+        run_schema_migrations(db.engine)
         
         # Create default admin user only in non-production or when SEED_DEFAULT_ADMIN=1
         seed_admin = (config_name != 'production') or (os.environ.get('SEED_DEFAULT_ADMIN') == '1')
@@ -112,7 +139,9 @@ def create_app(config_name=None):
         from ml.inference.model_manager import ModelManager
         ModelManager.init_app(app)
     
-    app.logger.info(f'AI-NIDS initialized in {config_name} mode')
+    app.logger.info(
+        f"AI-NIDS initialized in {config_name} mode (profile={app.config.get('AI_NIDS_PROFILE')})"
+    )
     
     return app
 
@@ -204,6 +233,8 @@ def register_cli_commands(app):
     def init_db():
         """Initialize the database."""
         db.create_all()
+        from app.models.migrations import run_schema_migrations
+        run_schema_migrations(db.engine)
         print('Database initialized.')
     
     @app.cli.command('create-admin')
@@ -228,6 +259,39 @@ def register_cli_commands(app):
         trainer = ModelTrainer()
         trainer.train_all()
         print('Models trained successfully.')
+
+    import click
+
+    @app.cli.command('prune-records')
+    @click.option('--days', default=None, type=int, help='Retention window in days (defaults to RETENTION_DAYS).')
+    @click.option('--execute', is_flag=True, default=False, help='Actually delete records instead of dry-run.')
+    def prune_records(days, execute):
+        """Prune old NetworkFlow records."""
+        from utils.retention import prune_old_records
+        retention_days = days if days is not None else int(app.config.get('RETENTION_DAYS', 30))
+        res = prune_old_records(retention_days=retention_days, dry_run=not execute)
+        print(res)
+
+    @app.cli.command('db-migrate')
+    def db_migrate():
+        """Apply idempotent schema migrations."""
+        from app.models.migrations import run_schema_migrations
+        res = run_schema_migrations(db.engine)
+        print(res)
+
+    @app.cli.command('cleanup-retention')
+    @click.option('--days', default=None, type=int, help='Flow retention window in days.')
+    @click.option('--alert-days', default=None, type=int, help='Alert retention window in days.')
+    @click.option('--include-unresolved', is_flag=True, default=False, help='Also purge unresolved alerts.')
+    def cleanup_retention_cmd(days, alert_days, include_unresolved):
+        """Delete expired NetworkFlow and Alert records."""
+        from app.models.retention import cleanup_expired_records
+        res = cleanup_expired_records(
+            retention_days=days,
+            alert_retention_days=alert_days,
+            include_unresolved_alerts=include_unresolved,
+        )
+        print(res)
 
 
 def register_template_filters(app):

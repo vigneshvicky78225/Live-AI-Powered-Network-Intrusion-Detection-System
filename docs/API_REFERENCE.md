@@ -289,3 +289,19 @@ Returns safe model metadata, component readiness, and offline test evaluation me
 | `GET / POST /api/v1/keys` | `@login_required` | List or create API keys for the current user. |
 | `DELETE /api/v1/keys/<id>` | `@login_required` | Revoke/delete an owned API key. |
 | `GET /api/v1/search` | `@login_required` | Search alerts by IP, attack type, or description (`q`). |
+
+---
+
+## Live Flow Ingestion Endpoints (Phase 8 — Stage 8.5)
+
+All live ingestion endpoints require authentication (`X-API-Key` or active Flask-Login session for read-only endpoints; `X-API-Key` for `POST /api/v1/live/ingest`).
+
+| Method & Path | Auth | Status Codes | Purpose |
+|---|---|---|---|
+| `POST /api/v1/live/ingest` | `@api_key_required` | `202` (queued), `200` (`?sync=true`), `400`, `401`, `422`, `429` (queue full), `503` (models unavailable) | Ingests `{"flow": {...}}` or `{"flows": [...]}` of serialized `InternalFlowRecord` objects into `LiveFlowIngestionService`, extracts the 48 features via `CICIDS2017FeatureExtractor`, runs `DetectionEngine` + profile-governed SHAP, and persists `NetworkFlow`/`Alert`. |
+| `GET /api/v1/live/collector/status` | `@api_key_or_login_required` | `200`, `401` | Returns attached collector connection state (`connected`, `mode`, `health`). |
+| `GET /api/v1/live/ingestion/status` | `@api_key_or_login_required` | `200`, `401` | Returns ingestion worker state (`running`, `model_ready`, `queue_size`, `queue_maxsize`, `collector_connected`, `last_processed_at`, `last_error`). |
+| `GET /api/v1/live/ingestion/stats` | `@api_key_or_login_required` | `200`, `401` | Returns counters (`flows_submitted`, `flows_processed`, `threats_detected`, `benign_detected`, `invalid_flows_rejected`, `duplicates_skipped`, `dropped_queue_full`, `inference_errors`, `db_errors`, `avg_latency_ms_per_flow`). |
+| `GET /api/v1/live/ingestion/config` | `@api_key_or_login_required` | `200`, `401` | Returns non-secret ingestion and active deployment-profile settings (`profile`, `enable_shap`, `load_autoencoder`, `queue_maxsize`, `batch_size`, `backpressure_policy`, `dedup_window_seconds`). |
+| `GET /api/v1/live/detections` | `@api_key_or_login_required` | `200`, `401` | Returns recent live detection records (`?limit=50`) with preserved `flow_metadata` alongside `prediction`, `anomaly`, and `explanation`. |
+| `POST /api/v1/live/retention/cleanup` | `@api_key_or_login_required` (`admin` for session) | `200`, `400`, `401`, `403` | Purges expired `NetworkFlow` and resolved `Alert` rows according to `retention_days` / `alert_retention_days`. |

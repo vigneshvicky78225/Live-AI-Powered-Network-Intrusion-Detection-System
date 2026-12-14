@@ -6,9 +6,10 @@ Main dashboard views and real-time monitoring.
 
 from flask import Blueprint, render_template, jsonify, request, current_app
 from flask_login import login_required, current_user
-from datetime import datetime, timedelta
-from sqlalchemy import func
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import func, or_
 import json
+import re
 from pathlib import Path
 
 from app import db
@@ -505,4 +506,195 @@ def showcase_stats():
             'evaluation_source': 'reports/evaluation_report.json' if models_eval else 'unavailable',
             'deployment_ready': bool(models_eval),
         }
+    })
+
+
+# ==================== Live Flow Monitor (Stage 8.6) ====================
+
+_VALID_SEVERITIES = {'critical', 'high', 'medium', 'low', 'info'}
+_VALID_STATUSES = {'processed', 'failed', 'unprocessed'}
+_IP_FILTER_RE = re.compile(r'^[0-9a-fA-F.:]+$')
+_PROTO_FILTER_RE = re.compile(r'^[a-zA-Z0-9_-]+$')
+
+
+@dashboard_bp.route('/live')
+@login_required
+def live_monitor():
+    """Live network-flow detection and alert monitoring view."""
+    return render_template('live_monitor.html')
+
+
+@dashboard_bp.route('/dashboard/live/data')
+@login_required
+def live_monitor_data():
+    """Return validated, filtered live-flow integrity stats, alerts, and flows."""
+    hours = request.args.get('hours', 24, type=int)
+    if hours is None or hours < 0 or hours > 8760:
+        return jsonify({'error': 'Invalid hours filter (must be 0..8760).'}), 400
+
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 20, type=int)
+    if page is None or page < 1:
+        page = 1
+    if per_page is None or per_page < 1:
+        per_page = 20
+    per_page = min(per_page, 50)
+
+    attack_type = (request.args.get('attack_type') or '').strip()[:100]
+    source_ip = (request.args.get('source_ip') or '').strip()[:45]
+    destination_ip = (request.args.get('destination_ip') or '').strip()[:45]
+    protocol = (request.args.get('protocol') or '').strip()[:20]
+    severity = (request.args.get('severity') or '').strip().lower()
+    proc_status = (request.args.get('status') or '').strip().lower()
+
+    if source_ip and not _IP_FILTER_RE.match(source_ip):
+        return jsonify({'error': 'Invalid source_ip filter characters.'}), 400
+    if destination_ip and not _IP_FILTER_RE.match(destination_ip):
+        return jsonify({'error': 'Invalid destination_ip filter characters.'}), 400
+    if protocol and not _PROTO_FILTER_RE.match(protocol):
+        return jsonify({'error': 'Invalid protocol filter characters.'}), 400
+    if severity and severity not in _VALID_SEVERITIES:
+        return jsonify({'error': f'Invalid severity filter. Allowed: {sorted(_VALID_SEVERITIES)}'}), 400
+    if proc_status and proc_status not in _VALID_STATUSES:
+        return jsonify({'error': f'Invalid status filter. Allowed: {sorted(_VALID_STATUSES)}'}), 400
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    cutoff = (now - timedelta(hours=hours)) if hours > 0 else None
+
+    flow_q = NetworkFlow.query
+    alert_q = Alert.query
+    if cutoff is not None:
+        flow_q = flow_q.filter(NetworkFlow.timestamp >= cutoff)
+        alert_q = alert_q.filter(Alert.timestamp >= cutoff)
+
+    # Data-integrity counts over time window (before per-table narrow filters)
+    db_total_flows = flow_q.count()
+    processed_q = flow_q.filter(
+        or_(NetworkFlow.processing_status == 'processed', NetworkFlow.processing_status.is_(None))
+    )
+    processed_flows = processed_q.count()
+    failed_flows = flow_q.filter(NetworkFlow.processing_status == 'failed').count()
+    db_unprocessed_flows = flow_q.filter(NetworkFlow.processing_status == 'unprocessed').count()
+
+    benign_flows = processed_q.filter(
+        or_(
+            NetworkFlow.binary_prediction == 'BENIGN',
+            (NetworkFlow.binary_prediction.is_(None) & (NetworkFlow.predicted_label == 'BENIGN')),
+        )
+    ).count()
+    detected_attacks = processed_q.filter(
+        or_(
+            NetworkFlow.binary_prediction == 'ATTACK',
+            (
+                NetworkFlow.binary_prediction.is_(None)
+                & NetworkFlow.predicted_label.isnot(None)
+                & (NetworkFlow.predicted_label != 'BENIGN')
+            ),
+        )
+    ).count()
+
+    # Apply detailed filters to flow & alert queries
+    if source_ip:
+        flow_q = flow_q.filter(NetworkFlow.source_ip.contains(source_ip))
+        alert_q = alert_q.filter(Alert.source_ip.contains(source_ip))
+    if destination_ip:
+        flow_q = flow_q.filter(NetworkFlow.destination_ip.contains(destination_ip))
+        alert_q = alert_q.filter(Alert.destination_ip.contains(destination_ip))
+    if protocol:
+        flow_q = flow_q.filter(func.upper(NetworkFlow.protocol) == protocol.upper())
+        alert_q = alert_q.filter(func.upper(Alert.protocol) == protocol.upper())
+    if attack_type:
+        flow_q = flow_q.filter(NetworkFlow.predicted_label.ilike(f'%{attack_type}%'))
+        alert_q = alert_q.filter(Alert.attack_type.ilike(f'%{attack_type}%'))
+    if severity:
+        alert_q = alert_q.filter(Alert.severity == severity)
+    if proc_status:
+        if proc_status == 'processed':
+            flow_q = flow_q.filter(
+                or_(NetworkFlow.processing_status == 'processed', NetworkFlow.processing_status.is_(None))
+            )
+        else:
+            flow_q = flow_q.filter(NetworkFlow.processing_status == proc_status)
+        alert_q = alert_q.filter(Alert.processing_status == proc_status)
+
+    flow_page = flow_q.order_by(NetworkFlow.timestamp.desc()).paginate(
+        page=page, per_page=per_page, error_out=False
+    )
+    alert_page = alert_q.order_by(Alert.timestamp.desc()).paginate(
+        page=page, per_page=per_page, error_out=False
+    )
+
+    # Distributions (time-windowed)
+    cat_q = db.session.query(Alert.attack_type, func.count(Alert.id))
+    proto_q = db.session.query(NetworkFlow.protocol, func.count(NetworkFlow.id))
+    if cutoff is not None:
+        cat_q = cat_q.filter(Alert.timestamp >= cutoff)
+        proto_q = proto_q.filter(NetworkFlow.timestamp >= cutoff)
+
+    attack_categories = [
+        {'attack_type': name or 'Unknown', 'count': int(cnt)}
+        for name, cnt in cat_q.group_by(Alert.attack_type).order_by(func.count(Alert.id).desc()).limit(15).all()
+    ]
+    protocol_distribution = [
+        {'protocol': proto or 'Unknown', 'count': int(cnt)}
+        for proto, cnt in proto_q.group_by(NetworkFlow.protocol).order_by(func.count(NetworkFlow.id).desc()).limit(10).all()
+    ]
+
+    # Live ingestion & model manager status (never force model init on poll)
+    svc = current_app.extensions.get('live_ingestion')
+    mgr = current_app.extensions.get('model_manager')
+    if svc is not None:
+        svc_status = svc.get_status()
+        svc_stats = svc.get_stats()
+    else:
+        svc_status = {
+            'running': False,
+            'model_ready': bool(mgr and mgr.is_ready()),
+            'queue_size': 0,
+            'queue_maxsize': 0,
+            'collector_connected': False,
+            'collector': {'connected': False, 'mode': 'unattached', 'health': None},
+            'last_processed_at': None,
+            'last_error': None,
+        }
+        svc_stats = {
+            'flows_submitted': 0,
+            'flows_processed': 0,
+            'threats_detected': 0,
+            'benign_detected': 0,
+            'invalid_flows_rejected': 0,
+            'duplicates_skipped': 0,
+            'dropped_queue_full': 0,
+            'inference_errors': 0,
+            'db_errors': 0,
+            'queue_size': 0,
+        }
+
+    queued_unprocessed = int(svc_status.get('queue_size', 0))
+    total_unprocessed = db_unprocessed_flows + queued_unprocessed
+
+    return jsonify({
+        'success': True,
+        'integrity_counts': {
+            'observed_flows': db_total_flows + queued_unprocessed,
+            'processed_flows': processed_flows,
+            'failed_flows': failed_flows,
+            'unprocessed_flows': total_unprocessed,
+            'benign_flows': benign_flows,
+            'detected_attacks': detected_attacks,
+        },
+        'live_status': svc_status,
+        'live_stats': svc_stats,
+        'attack_categories': attack_categories,
+        'protocol_distribution': protocol_distribution,
+        'recent_alerts': [a.to_dict(include_explanation=True) for a in alert_page.items],
+        'recent_flows': [f.to_dict(include_explanation=True) for f in flow_page.items],
+        'pagination': {
+            'page': page,
+            'per_page': per_page,
+            'total_flows': flow_page.total,
+            'total_alerts': alert_page.total,
+            'pages': max(flow_page.pages, alert_page.pages, 1),
+        },
+        'timestamp': datetime.now(timezone.utc).isoformat(),
     })

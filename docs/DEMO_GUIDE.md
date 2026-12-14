@@ -178,7 +178,7 @@ Show all `76 passed` tests (unit, ML contracts, Phase 4 API/DB integration, Phas
 | `4:00 - 6:00` | Live Detection: `BENIGN` & `DDoS`/`Bot` flows (Steps 4–8) | Walk through `SimpleImputer` + `StandardScaler` transform, Binary XGBoost (`F1=0.9974`), Multiclass XGBoost (`acc=0.9986`), Autoencoder (`threshold=1.040058`, weight `0.0`), and SHAP `TreeExplainer` (`threading.Lock`, non-causality). |
 | `6:00 - 7:30` | Database Persistence & Batch Deduplication (Step 9) | Show `NetworkFlow` + `Alert` records; explain rollback on DB commit failure and batch alert deduplication. |
 | `7:30 - 8:30` | Validation & Security Hardening (Step 10) | Demo `422` (missing features / out-of-range port / `NaN`), `400` (bad JSON / oversized batch `>500`), security headers, and restricted CORS. |
-| `8:30 - 10:00` | Test Suite & Limitations (Step 12) | Run `.venv/bin/python -m pytest -v` (`76 passed`). Candidly discuss rare Web Attack classes (`XSS`, `Sql Injection`), `Destination Port` memorization risk, and offline vs live packet capture scope. |
+| `8:30 - 10:00` | Test Suite & Limitations (Step 12) | Run `.venv/bin/python -m pytest -v` (`164 passed`). Candidly discuss rare Web Attack classes (`XSS`, `Sql Injection`), `Destination Port` memorization risk, `CAP_NET_RAW` live capture permissions, and offline vs live packet capture scope. |
 
 ---
 
@@ -190,3 +190,4 @@ Show all `76 passed` tests (unit, ML contracts, Phase 4 API/DB integration, Phas
 | `422 Unprocessable Entity` on `/api/v1/detect` | Missing one of the 48 features, `NaN`/`Inf`, or port `<0` / `>65535` | Compare payload keys against `models/feature_config.json` (`selected_features`). |
 | `Port 5000 already in use` | Previous Flask/Gunicorn process still running | Stop old process (`pkill -f "run.py\|gunicorn"`) or bind another port (`--bind 127.0.0.1:5050`). |
 | `pytest` fails with `ModuleNotFoundError` | Using system `python` instead of `.venv` | Always invoke `.venv/bin/python -m pytest -v`. |
+| Live `lo` capture fails with `Unable to activate source` | Unprivileged shell lacks `CAP_NET_RAW` | Use `--mode pcap` for unprivileged demos, or see [LIVE_NETWORK_SETUP.md](file:///home/vicky/Downloads/Final_Year_Project/AI-Powered-Network-Intrusion-Detection-System-main/docs/LIVE_NETWORK_SETUP.md). |

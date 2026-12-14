@@ -1,0 +1,20 @@
+[Unit]
+Description=AI-NIDS Gunicorn WSGI Service
+After=network.target
+
+[Service]
+Type=simple
+User=ainids
+Group=ainids
+WorkingDirectory=/opt/ai-nids
+EnvironmentFile=/etc/ai-nids/ai-nids.env
+ExecStart=/opt/ai-nids/.venv/bin/gunicorn --workers 1 --threads 4 --bind 127.0.0.1:5000 wsgi:application
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

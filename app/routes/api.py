@@ -8,6 +8,7 @@ from flask import Blueprint, jsonify, request, current_app, render_template
 from flask_login import login_required, current_user
 from functools import wraps
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 import time
 from typing import Optional
@@ -15,6 +16,8 @@ from typing import Optional
 from app import db
 from app.models.database import Alert, NetworkFlow, APIKey
 from detection.detector import DetectionEngine as IntrusionDetector
+from detection.live_ingestion import LiveFlowIngestionService, QueueFullError
+from collectors.feature_extractor import FeatureExtractionError
 from ml.inference.model_manager import ModelManager
 from ml.inference.predictor import ModelPredictor
 
@@ -87,6 +90,50 @@ def api_key_required(f):
         
         return f(*args, **kwargs)
     return decorated_function
+
+
+def api_key_or_login_required(f):
+    """Allow either an authenticated Flask-Login user or a valid X-API-Key."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if getattr(current_user, 'is_authenticated', False):
+            return f(*args, **kwargs)
+        api_key = request.headers.get('X-API-Key')
+        if not api_key:
+            return jsonify({'error': 'Authentication or API key required'}), 401
+        key = APIKey.query.filter_by(key=api_key, is_active=True).first()
+        if not key or not key.is_valid():
+            return jsonify({'error': 'Invalid or expired API key'}), 401
+        try:
+            key.last_used = datetime.now(timezone.utc)
+            db.session.commit()
+        except Exception as exc:
+            db.session.rollback()
+            current_app.logger.error('Failed to update API key last_used: %s', exc)
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def _get_live_ingestion(auto_start: bool = False) -> LiveFlowIngestionService:
+    """Return the app-scoped LiveFlowIngestionService backed by ModelManager."""
+    service = current_app.extensions.get('live_ingestion')
+    if service is None:
+        manager = _get_model_manager()
+        engine = _get_detection_engine(manager)
+        app_obj = current_app._get_current_object()
+        service = LiveFlowIngestionService(
+            model_manager=manager,
+            detection_engine=engine,
+            app=app_obj,
+            queue_maxsize=current_app.config.get('LIVE_INGESTION_QUEUE_SIZE'),
+            backpressure_policy=current_app.config.get('LIVE_INGESTION_BACKPRESSURE', 'reject'),
+            dedup_window_seconds=float(current_app.config.get('LIVE_INGESTION_DEDUP_WINDOW', 60.0)),
+            persist_fn=_persist_detection,
+        )
+        current_app.extensions['live_ingestion'] = service
+    if auto_start and not service.get_status().get('running'):
+        service.start()
+    return service
 
 
 # ==================== API Index ====================
@@ -178,30 +225,92 @@ def _validate_flow_payload(flow: dict) -> Optional[str]:
     return None
 
 
+def _compute_flow_dedup_hash(flow: dict) -> Optional[str]:
+    """Compute a deterministic dedup hash only when live flow identity fields exist."""
+    flow_id = flow.get('flow_id')
+    flow_start_ms = flow.get('flow_start_ms')
+    if flow_id is None and flow_start_ms is None:
+        return None
+    parts = (
+        str(flow_id or ''),
+        str(flow.get('src_ip') or flow.get('Source IP') or ''),
+        str(flow.get('dst_ip') or flow.get('Destination IP') or ''),
+        str(flow.get('src_port') if flow.get('src_port') is not None else flow.get('Source Port', '')),
+        str(flow.get('dst_port') if flow.get('dst_port') is not None else flow.get('Destination Port', '')),
+        str(flow.get('protocol') or flow.get('Protocol') or ''),
+        str(flow_start_ms or ''),
+        str(flow.get('fwd_packets', '')),
+        str(flow.get('bwd_packets', '')),
+    )
+    return hashlib.sha256('|'.join(parts).encode('utf-8')).hexdigest()
+
+
 def _persist_detection(flow: dict, result: dict, seen_alerts: Optional[set] = None) -> None:
     """Persist NetworkFlow and (when attack) Alert records for a detection."""
     src_ip = result.get('source_ip') or flow.get('src_ip') or flow.get('Source IP')
     dst_ip = result.get('destination_ip') or flow.get('dst_ip') or flow.get('Destination IP')
     src_port = flow.get('src_port', flow.get('Source Port'))
     dst_port = flow.get('dst_port', flow.get('Destination Port', flow.get('destination_port')))
-    protocol = flow.get('protocol', flow.get('Protocol', 'TCP'))
+    protocol = flow.get('protocol_name') or flow.get('protocol', flow.get('Protocol', 'TCP'))
 
     pred_info = result.get('prediction', {})
+    anomaly_info = result.get('anomaly', {}) or {}
     attack_label = pred_info.get('multiclass_prediction') or result.get('attack_type', 'Normal')
+    binary_pred = pred_info.get('binary') or ('ATTACK' if result.get('is_threat') else 'BENIGN')
     is_attack = bool(result.get('is_threat'))
+    confidence = float(result.get('confidence', 0.0) or 0.0)
+    anomaly_score = anomaly_info.get('anomaly_score')
+    explanation = result.get('explanation')
+    explanation_json = json.dumps(explanation, default=str) if explanation is not None else None
+
+    flow_id = flow.get('flow_id')
+    collector_source = flow.get('collector_id') or flow.get('collector_source') or 'api'
+    duration_val = float(flow.get('Flow Duration', flow.get('duration', 0)) or 0)
+    fwd_pkts = flow.get('fwd_packets', flow.get('Total Fwd Packets'))
+    bwd_pkts = flow.get('bwd_packets', flow.get('Total Backward Packets'))
+    bytes_sent = int(
+        flow['bytes_sent'] if flow.get('bytes_sent') is not None
+        else flow.get('Total Length of Fwd Packets', 0) or 0
+    )
+    bytes_recv = int(
+        flow['bytes_recv'] if flow.get('bytes_recv') is not None
+        else flow.get('Total Length of Bwd Packets', 0) or 0
+    )
+    total_bytes = bytes_sent + bytes_recv
+    dedup_hash = _compute_flow_dedup_hash(flow)
+
+    if dedup_hash is not None:
+        cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=60)
+        existing = NetworkFlow.query.filter(
+            NetworkFlow.flow_dedup_hash == dedup_hash,
+            NetworkFlow.timestamp >= cutoff,
+        ).first()
+        if existing is not None:
+            return
 
     nf = NetworkFlow(
+        flow_id=str(flow_id) if flow_id is not None else None,
         source_ip=str(src_ip) if src_ip is not None else None,
         destination_ip=str(dst_ip) if dst_ip is not None else None,
         source_port=int(src_port) if src_port is not None else None,
         destination_port=int(dst_port) if dst_port is not None else None,
         protocol=str(protocol) if protocol is not None else None,
-        duration=float(flow.get('Flow Duration', flow.get('duration', 0)) or 0),
-        bytes_sent=int(flow.get('Total Length of Fwd Packets', flow.get('bytes_sent', 0)) or 0),
-        bytes_recv=int(flow.get('Total Length of Bwd Packets', flow.get('bytes_recv', 0)) or 0),
+        duration=duration_val,
+        total_bytes=total_bytes,
+        packets_sent=int(fwd_pkts) if fwd_pkts is not None else None,
+        packets_recv=int(bwd_pkts) if bwd_pkts is not None else None,
+        bytes_sent=bytes_sent,
+        bytes_recv=bytes_recv,
         label=attack_label,
         predicted_label=attack_label,
-        is_anomaly=bool(result.get('anomaly', {}).get('is_anomaly', is_attack)),
+        binary_prediction=str(binary_pred),
+        confidence=confidence,
+        anomaly_score=float(anomaly_score) if anomaly_score is not None else None,
+        is_anomaly=bool(anomaly_info.get('is_anomaly', is_attack)),
+        explanation_metadata=explanation_json,
+        collector_source=str(collector_source),
+        processing_status='processed',
+        flow_dedup_hash=dedup_hash,
         raw_data=json.dumps(flow, default=str),
     )
     db.session.add(nf)
@@ -210,15 +319,18 @@ def _persist_detection(flow: dict, result: dict, seen_alerts: Optional[set] = No
         alert_key = (
             str(src_ip) if src_ip is not None else None,
             str(dst_ip) if dst_ip is not None else None,
+            int(src_port) if src_port is not None else None,
             int(dst_port) if dst_port is not None else None,
+            str(flow_id) if flow_id is not None else None,
             result.get('attack_type', 'Unknown Attack'),
         )
         if seen_alerts is not None:
             if alert_key in seen_alerts:
                 return
             seen_alerts.add(alert_key)
-        explanation = result.get('explanation')
+        pkts_total = (int(fwd_pkts or 0) + int(bwd_pkts or 0)) if (fwd_pkts is not None or bwd_pkts is not None) else None
         alert = Alert(
+            flow_id=str(flow_id) if flow_id is not None else None,
             source_ip=str(src_ip) if src_ip is not None else None,
             destination_ip=str(dst_ip) if dst_ip is not None else None,
             source_port=int(src_port) if src_port is not None else None,
@@ -226,14 +338,44 @@ def _persist_detection(flow: dict, result: dict, seen_alerts: Optional[set] = No
             protocol=str(protocol) if protocol is not None else None,
             attack_type=result.get('attack_type', 'Unknown Attack'),
             severity=str(result.get('severity', 'medium')).lower(),
-            confidence=float(result.get('confidence', 0.0)),
-            risk_score=float(pred_info.get('binary_probability', result.get('confidence', 0.0))),
+            confidence=confidence,
+            risk_score=float(pred_info.get('binary_probability', confidence)),
             description=result.get('description', ''),
             model_used=result.get('model_used', 'ensemble'),
-            shap_values=json.dumps(explanation, default=str) if explanation is not None else None,
+            shap_values=explanation_json,
+            collector_source=str(collector_source),
+            binary_prediction=str(binary_pred),
+            anomaly_score=float(anomaly_score) if anomaly_score is not None else None,
+            flow_duration=duration_val,
+            packets_total=pkts_total,
+            bytes_total=total_bytes,
+            processing_status='processed',
+            flow_dedup_hash=dedup_hash,
             raw_data=json.dumps(flow, default=str),
         )
         db.session.add(alert)
+
+
+def _parse_explain_flag(data: dict) -> Optional[bool]:
+    """Parse optional explain boolean from query string (?explain=true|false) or JSON body."""
+    q_val = request.args.get('explain')
+    if q_val is not None:
+        norm = q_val.strip().lower()
+        if norm in ('true', '1', 'yes'):
+            return True
+        if norm in ('false', '0', 'no'):
+            return False
+    if isinstance(data, dict) and 'explain' in data and data['explain'] is not None:
+        val = data['explain']
+        if isinstance(val, bool):
+            return val
+        if isinstance(val, str):
+            norm = val.strip().lower()
+            if norm in ('true', '1', 'yes'):
+                return True
+            if norm in ('false', '0', 'no'):
+                return False
+    return None
 
 
 @api_bp.route('/detect', methods=['POST'])
@@ -276,11 +418,12 @@ def detect_intrusion():
             return jsonify({'error': err}), 422
 
     engine = _get_detection_engine(manager)
+    explain_flag = _parse_explain_flag(data)
     results = []
     seen_alerts: set = set()
     try:
         for flow in flows:
-            res = engine.analyze_flow(flow)
+            res = engine.analyze_flow(flow, explain=explain_flag)
             results.append(res)
             _persist_detection(flow, res, seen_alerts=seen_alerts)
         db.session.commit()
@@ -349,9 +492,10 @@ def detect_batch():
         }), 503
 
     engine = _get_detection_engine(manager)
+    explain_flag = _parse_explain_flag(data)
     seen_alerts: set = set()
     try:
-        results = engine.analyze_batch(flows)
+        results = engine.analyze_batch(flows, explain=explain_flag)
         for flow, res in zip(flows, results):
             _persist_detection(flow, res, seen_alerts=seen_alerts)
         db.session.commit()
@@ -966,4 +1110,173 @@ def is_valid_ip(s):
         return all(0 <= int(part) <= 255 for part in parts)
     except ValueError:
         return False
+
+
+# ==================== Live Flow Ingestion (Phase 8 Stage 8.5) ====================
+
+@api_bp.route('/live/collector/status')
+@api_key_or_login_required
+def live_collector_status():
+    """Return attached collector connection and health status."""
+    service = _get_live_ingestion(auto_start=False)
+    return jsonify({
+        'collector': service.get_collector_status(),
+        'timestamp': datetime.now(timezone.utc).isoformat(),
+    })
+
+
+@api_bp.route('/live/ingestion/status')
+@api_key_or_login_required
+def live_ingestion_status():
+    """Return live flow ingestion service status and readiness."""
+    service = _get_live_ingestion(auto_start=False)
+    return jsonify({
+        'status': service.get_status(),
+        'timestamp': datetime.now(timezone.utc).isoformat(),
+    })
+
+
+@api_bp.route('/live/ingestion/stats')
+@api_key_or_login_required
+def live_ingestion_stats():
+    """Return live flow processing, drop, duplicate, and error statistics."""
+    service = _get_live_ingestion(auto_start=False)
+    return jsonify({
+        'stats': service.get_stats(),
+        'timestamp': datetime.now(timezone.utc).isoformat(),
+    })
+
+
+@api_bp.route('/live/ingestion/config')
+@api_key_or_login_required
+def live_ingestion_config():
+    """Return non-secret live ingestion and deployment-profile configuration."""
+    service = _get_live_ingestion(auto_start=False)
+    return jsonify({
+        'config': service.get_config(),
+        'timestamp': datetime.now(timezone.utc).isoformat(),
+    })
+
+
+@api_bp.route('/live/detections')
+@api_key_or_login_required
+def live_recent_detections():
+    """Return recent live detection records with preserved flow metadata."""
+    limit = request.args.get('limit', 50, type=int)
+    service = _get_live_ingestion(auto_start=False)
+    detections = service.get_recent_detections(limit=limit)
+    return jsonify({
+        'detections': detections,
+        'count': len(detections),
+        'timestamp': datetime.now(timezone.utc).isoformat(),
+    })
+
+
+@api_bp.route('/live/ingest', methods=['POST'])
+@api_key_required
+def live_ingest_flows():
+    """
+    Ingest serialized InternalFlowRecord dict(s) from the live collector.
+    Supports async bounded-queue handoff (202) or ?sync=true / {"sync": true} (200).
+    """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
+        return jsonify({'error': 'Invalid or empty JSON payload.'}), 400
+
+    if 'flows' in data:
+        flows = data['flows']
+        if not isinstance(flows, list) or len(flows) == 0 or not all(isinstance(f, dict) for f in flows):
+            return jsonify({'error': '"flows" must be a non-empty array of InternalFlowRecord objects.'}), 400
+    elif 'flow' in data:
+        if not isinstance(data['flow'], dict) or not data['flow']:
+            return jsonify({'error': '"flow" must be a non-empty InternalFlowRecord object.'}), 400
+        flows = [data['flow']]
+    else:
+        return jsonify({'error': 'Expected JSON with "flow" or "flows".'}), 400
+
+    max_batch = int(current_app.config.get('MAX_DETECT_BATCH_SIZE', 500))
+    if len(flows) > max_batch:
+        return jsonify({'error': f'Batch size exceeds maximum limit of {max_batch} flows.'}), 400
+
+    manager = _get_model_manager()
+    if not manager.is_ready():
+        return jsonify({
+            'error': 'Detection models are unavailable.',
+            'model_status': manager.get_status(),
+        }), 503
+
+    sync_param = request.args.get('sync', '').strip().lower() in ('1', 'true', 'yes')
+    sync_mode = sync_param or bool(data.get('sync', False))
+    explain_flag = _parse_explain_flag(data)
+
+    service = _get_live_ingestion(auto_start=not sync_mode)
+
+    try:
+        if sync_mode:
+            out = service.process_records(flows, explain=explain_flag, persist=True)
+            return jsonify({
+                'success': True,
+                'mode': 'sync',
+                'processed': out['processed'],
+                'duplicates_skipped': out['duplicates_skipped'],
+                'threats_detected': out['threats_detected'],
+                'results': out['results'],
+                'timestamp': datetime.now(timezone.utc).isoformat(),
+            }), 200
+
+        accepted = 0
+        duplicates = 0
+        for item in flows:
+            res = service.submit_flow(item, explain=explain_flag)
+            if res.get('duplicate'):
+                duplicates += 1
+            elif res.get('accepted'):
+                accepted += 1
+
+        return jsonify({
+            'success': True,
+            'mode': 'queued',
+            'accepted': accepted,
+            'duplicates_skipped': duplicates,
+            'queue_size': service.get_stats()['queue_size'],
+            'timestamp': datetime.now(timezone.utc).isoformat(),
+        }), 202
+
+    except (FeatureExtractionError, ValueError) as exc:
+        return jsonify({'error': str(exc)}), 422
+    except QueueFullError as exc:
+        return jsonify({
+            'error': str(exc),
+            'stats': service.get_stats(),
+        }), 429
+    except RuntimeError as exc:
+        return jsonify({
+            'error': str(exc),
+            'model_status': manager.get_status(),
+        }), 503
+    except Exception:
+        current_app.logger.exception('Live ingestion endpoint error')
+        return jsonify({'error': 'Internal live ingestion error.'}), 500
+
+
+@api_bp.route('/live/retention/cleanup', methods=['POST'])
+@api_key_or_login_required
+def live_retention_cleanup():
+    """Run configurable retention cleanup for expired flows and resolved alerts."""
+    if getattr(current_user, 'is_authenticated', False) and getattr(current_user, 'role', None) != 'admin':
+        return jsonify({'error': 'Admin role required'}), 403
+    data = request.get_json(silent=True) or {}
+    try:
+        from app.models.retention import cleanup_expired_records
+        res = cleanup_expired_records(
+            retention_days=data.get('retention_days'),
+            alert_retention_days=data.get('alert_retention_days'),
+            include_unresolved_alerts=bool(data.get('include_unresolved_alerts', False)),
+        )
+        return jsonify({'success': True, **res, 'timestamp': datetime.now(timezone.utc).isoformat()})
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 400
+    except Exception:
+        current_app.logger.exception('Retention cleanup error')
+        return jsonify({'error': 'Retention cleanup failed.'}), 500
 

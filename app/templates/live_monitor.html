@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+
+{% block title %}Live Flow Monitor - AI-NIDS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-broadcast me-2 text-info"></i>Live Flow Monitor</h1>
+            <p class="text-muted mb-0">Real-time network-flow detections, data integrity metrics, and model explanations</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span id="live-model-badge" class="badge bg-secondary">Model: Checking...</span>
+            <span id="live-worker-badge" class="badge bg-secondary">Ingestion: Idle</span>
+            <span id="live-collector-badge" class="badge bg-secondary">Collector: Unattached</span>
+            <button id="toggle-polling-btn" class="btn btn-sm btn-outline-info" type="button" onclick="togglePolling()">
+                <i class="bi bi-pause-circle"></i> Pause Polling
+            </button>
+            <button class="btn btn-sm btn-primary" type="button" onclick="fetchLiveData()">
+                <i class="bi bi-arrow-clockwise"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Data Integrity & Flow Summary Cards -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-primary h-100">
+                <div class="card-body py-2 px-3">
+                    <div class="small text-muted">Observed Flows</div>
+                    <div id="cnt-observed" class="h4 mb-0 fw-bold">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-info h-100">
+                <div class="card-body py-2 px-3">
+                    <div class="small text-muted">Processed Flows</div>
+                    <div id="cnt-processed" class="h4 mb-0 fw-bold text-info">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-success h-100">
+                <div class="card-body py-2 px-3">
+                    <div class="small text-muted">Benign Flows</div>
+                    <div id="cnt-benign" class="h4 mb-0 fw-bold text-success">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-danger h-100">
+                <div class="card-body py-2 px-3">
+                    <div class="small text-muted">Detected Attacks</div>
+                    <div id="cnt-attacks" class="h4 mb-0 fw-bold text-danger">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-warning h-100">
+                <div class="card-body py-2 px-3">
+                    <div class="small text-muted">Failed Flows</div>
+                    <div id="cnt-failed" class="h4 mb-0 fw-bold text-warning">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card border-secondary h-100">
+                <div class="card-body py-2 px-3">
+                    <div class="small text-muted">Unprocessed / Queued</div>
+                    <div id="cnt-unprocessed" class="h4 mb-0 fw-bold">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-3">
+        <div class="card-body py-2">
+            <form id="live-filter-form" class="row g-2 align-items-end" onsubmit="event.preventDefault(); currentPage=1; fetchLiveData();">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="f-hours">Time Range</label>
+                    <select id="f-hours" class="form-select form-select-sm">
+                        <option value="1">Last 1 Hour</option>
+                        <option value="6">Last 6 Hours</option>
+                        <option value="24" selected>Last 24 Hours</option>
+                        <option value="168">Last 7 Days</option>
+                        <option value="0">All Time</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="f-attack">Attack Category</label>
+                    <input id="f-attack" type="text" class="form-control form-control-sm" placeholder="e.g. DDoS, PortScan">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="f-src">Source IP</label>
+                    <input id="f-src" type="text" class="form-control form-control-sm" placeholder="192.168.">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1" for="f-dst">Destination IP</label>
+                    <input id="f-dst" type="text" class="form-control form-control-sm" placeholder="10.0.0.">
+                </div>
+                <div class="col-4 col-md-1">
+                    <label class="form-label small mb-1" for="f-proto">Protocol</label>
+                    <select id="f-proto" class="form-select form-select-sm">
+                        <option value="">All</option>
+                        <option value="TCP">TCP</option>
+                        <option value="UDP">UDP</option>
+                        <option value="ICMP">ICMP</option>
+                    </select>
+                </div>
+                <div class="col-4 col-md-1">
+                    <label class="form-label small mb-1" for="f-severity">Severity</label>
+                    <select id="f-severity" class="form-select form-select-sm">
+                        <option value="">All</option>
+                        <option value="critical">Critical</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                        <option value="info">Info</option>
+                    </select>
+                </div>
+                <div class="col-4 col-md-1">
+                    <label class="form-label small mb-1" for="f-status">Status</label>
+                    <select id="f-status" class="form-select form-select-sm">
+                        <option value="">All</option>
+                        <option value="processed">Processed</option>
+                        <option value="failed">Failed</option>
+                        <option value="unprocessed">Unprocessed</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-1 d-flex gap-1">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Distributions -->
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header py-2"><strong>Attack Categories</strong></div>
+                <div class="card-body py-2" id="attack-categories-box">
+                    <span class="text-muted small">No attack alerts recorded in selected window.</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header py-2"><strong>Protocol Distribution</strong></div>
+                <div class="card-body py-2" id="protocol-dist-box">
+                    <span class="text-muted small">No flows recorded in selected window.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Alerts Table -->
+    <div class="card mb-3">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <strong>Recent Live Alerts</strong>
+            <span class="small text-muted" id="alerts-count-label">0 alerts</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Source</th>
+                        <th>Destination</th>
+                        <th>Proto</th>
+                        <th>Attack Category</th>
+                        <th>Severity</th>
+                        <th>Confidence</th>
+                        <th>Anomaly</th>
+                        <th>Source Collector</th>
+                        <th>Explanation</th>
+                    </tr>
+                </thead>
+                <tbody id="live-alerts-tbody">
+                    <tr><td colspan="10" class="text-center text-muted py-3">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Network Flows Table -->
+    <div class="card">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+            <strong>Processed &amp; Observed Network Flows</strong>
+            <div class="d-flex align-items-center gap-2">
+                <span class="small text-muted" id="flows-count-label">0 flows</span>
+                <button class="btn btn-xs btn-outline-secondary" type="button" onclick="changePage(-1)">Prev</button>
+                <span class="small" id="page-label">Page 1</span>
+                <button class="btn btn-xs btn-outline-secondary" type="button" onclick="changePage(1)">Next</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Source</th>
+                        <th>Destination</th>
+                        <th>Proto</th>
+                        <th>Duration (us)</th>
+                        <th>Packets (F/B)</th>
+                        <th>Bytes (F/B)</th>
+                        <th>Binary</th>
+                        <th>Multiclass</th>
+                        <th>Status</th>
+                        <th>Explanation</th>
+                    </tr>
+                </thead>
+                <tbody id="live-flows-tbody">
+                    <tr><td colspan="11" class="text-center text-muted py-3">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Explanation Modal -->
+<div class="modal fade" id="explanationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Model Explanation (SHAP)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <pre id="explanation-modal-pre" class="mb-0 small bg-dark text-light p-3 rounded" style="max-height:420px;overflow:auto;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPage = 1;
+let totalPages = 1;
+let pollingEnabled = true;
+let pollTimer = null;
+const explanationStore = {};
+
+function escapeHtml(val) {
+    if (val === null || val === undefined) return '';
+    return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function showExplanation(key) {
+    const data = explanationStore[key];
+    const pre = document.getElementById('explanation-modal-pre');
+    pre.textContent = data ? JSON.stringify(data, null, 2) : 'No explanation available.';
+    const modal = new bootstrap.Modal(document.getElementById('explanationModal'));
+    modal.show();
+}
+
+function togglePolling() {
+    pollingEnabled = !pollingEnabled;
+    const btn = document.getElementById('toggle-polling-btn');
+    btn.textContent = pollingEnabled ? 'Pause Polling' : 'Resume Polling';
+}
+
+function changePage(delta) {
+    const next = currentPage + delta;
+    if (next >= 1 && next <= totalPages) {
+        currentPage = next;
+        fetchLiveData();
+    }
+}
+
+function renderDistributions(categories, protocols) {
+    const catBox = document.getElementById('attack-categories-box');
+    if (!categories || categories.length === 0) {
+        catBox.innerHTML = '<span class="text-muted small">No attack alerts recorded in selected window.</span>';
+    } else {
+        catBox.innerHTML = categories.map(c =>
+            `<span class="badge bg-danger me-1 mb-1">${escapeHtml(c.attack_type)}: ${escapeHtml(c.count)}</span>`
+        ).join('');
+    }
+    const protoBox = document.getElementById('protocol-dist-box');
+    if (!protocols || protocols.length === 0) {
+        protoBox.innerHTML = '<span class="text-muted small">No flows recorded in selected window.</span>';
+    } else {
+        protoBox.innerHTML = protocols.map(p =>
+            `<span class="badge bg-info text-dark me-1 mb-1">${escapeHtml(p.protocol)}: ${escapeHtml(p.count)}</span>`
+        ).join('');
+    }
+}
+
+function fetchLiveData() {
+    const params = new URLSearchParams({
+        hours: document.getElementById('f-hours').value,
+        attack_type: document.getElementById('f-attack').value.trim(),
+        source_ip: document.getElementById('f-src').value.trim(),
+        destination_ip: document.getElementById('f-dst').value.trim(),
+        protocol: document.getElementById('f-proto').value,
+        severity: document.getElementById('f-severity').value,
+        status: document.getElementById('f-status').value,
+        page: currentPage,
+        per_page: 20,
+    });
+
+    fetch('/dashboard/live/data?' + params.toString(), { credentials: 'same-origin' })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const c = data.integrity_counts || {};
+            document.getElementById('cnt-observed').textContent = c.observed_flows ?? 0;
+            document.getElementById('cnt-processed').textContent = c.processed_flows ?? 0;
+            document.getElementById('cnt-benign').textContent = c.benign_flows ?? 0;
+            document.getElementById('cnt-attacks').textContent = c.detected_attacks ?? 0;
+            document.getElementById('cnt-failed').textContent = c.failed_flows ?? 0;
+            document.getElementById('cnt-unprocessed').textContent = c.unprocessed_flows ?? 0;
+
+            const st = data.live_status || {};
+            const mBadge = document.getElementById('live-model-badge');
+            mBadge.className = 'badge ' + (st.model_ready ? 'bg-success' : 'bg-danger');
+            mBadge.textContent = st.model_ready ? 'Models: Ready' : 'Models: Unavailable';
+
+            const wBadge = document.getElementById('live-worker-badge');
+            wBadge.className = 'badge ' + (st.running ? 'bg-success' : 'bg-secondary');
+            wBadge.textContent = st.running ? `Ingestion: Running (Q:${st.queue_size || 0})` : 'Ingestion: Standby';
+
+            const cBadge = document.getElementById('live-collector-badge');
+            cBadge.className = 'badge ' + (st.collector_connected ? 'bg-info text-dark' : 'bg-secondary');
+            cBadge.textContent = st.collector_connected ? 'Collector: Connected' : 'Collector: Unattached';
+
+            renderDistributions(data.attack_categories, data.protocol_distribution);
+
+            const pg = data.pagination || {};
+            totalPages = pg.pages || 1;
+            document.getElementById('page-label').textContent = `Page ${pg.page || 1} / ${totalPages}`;
+            document.getElementById('alerts-count-label').textContent = `${pg.total_alerts || 0} alerts`;
+            document.getElementById('flows-count-label').textContent = `${pg.total_flows || 0} flows`;
+
+            const alertsBody = document.getElementById('live-alerts-tbody');
+            const alerts = data.recent_alerts || [];
+            if (alerts.length === 0) {
+                alertsBody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-3">No matching alerts.</td></tr>';
+            } else {
+                alertsBody.innerHTML = alerts.map((a, idx) => {
+                    const expKey = 'alert_' + idx;
+                    explanationStore[expKey] = a.explanation || null;
+                    const expBtn = a.explanation && a.explanation.available
+                        ? `<button type="button" class="btn btn-xs btn-outline-info" onclick="showExplanation('${expKey}')">View</button>`
+                        : '<span class="text-muted small">-</span>';
+                    return `<tr>
+                        <td class="small">${escapeHtml(a.timestamp)}</td>
+                        <td><code>${escapeHtml(a.source_ip)}:${escapeHtml(a.source_port ?? '-')}</code></td>
+                        <td><code>${escapeHtml(a.destination_ip)}:${escapeHtml(a.destination_port ?? '-')}</code></td>
+                        <td>${escapeHtml(a.protocol)}</td>
+                        <td><span class="badge bg-danger">${escapeHtml(a.attack_type)}</span></td>
+                        <td>${escapeHtml(a.severity)}</td>
+                        <td>${a.confidence != null ? (Number(a.confidence) * 100).toFixed(1) + '%' : '-'}</td>
+                        <td>${a.anomaly_score != null ? Number(a.anomaly_score).toFixed(3) : '-'}</td>
+                        <td>${escapeHtml(a.collector_source || 'api')}</td>
+                        <td>${expBtn}</td>
+                    </tr>`;
+                }).join('');
+            }
+
+            const flowsBody = document.getElementById('live-flows-tbody');
+            const flows = data.recent_flows || [];
+            if (flows.length === 0) {
+                flowsBody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-3">No matching flows.</td></tr>';
+            } else {
+                flowsBody.innerHTML = flows.map((f, idx) => {
+                    const expKey = 'flow_' + idx;
+                    explanationStore[expKey] = f.explanation || null;
+                    const expBtn = f.explanation && f.explanation.available
+                        ? `<button type="button" class="btn btn-xs btn-outline-info" onclick="showExplanation('${expKey}')">View</button>`
+                        : '<span class="text-muted small">-</span>';
+                    const statusBadge = f.processing_status === 'failed'
+                        ? '<span class="badge bg-warning text-dark">failed</span>'
+                        : (f.processing_status === 'unprocessed'
+                            ? '<span class="badge bg-secondary">unprocessed</span>'
+                            : '<span class="badge bg-success">processed</span>');
+                    return `<tr>
+                        <td class="small">${escapeHtml(f.timestamp)}</td>
+                        <td><code>${escapeHtml(f.source_ip)}:${escapeHtml(f.source_port ?? '-')}</code></td>
+                        <td><code>${escapeHtml(f.destination_ip)}:${escapeHtml(f.destination_port ?? '-')}</code></td>
+                        <td>${escapeHtml(f.protocol)}</td>
+                        <td>${escapeHtml(f.duration ?? 0)}</td>
+                        <td>${escapeHtml(f.packets_sent ?? '-')}/${escapeHtml(f.packets_recv ?? '-')}</td>
+                        <td>${escapeHtml(f.bytes_sent ?? 0)}/${escapeHtml(f.bytes_recv ?? 0)}</td>
+                        <td>${escapeHtml(f.binary_prediction || (f.processing_status === 'failed' ? 'FAILED' : '-'))}</td>
+                        <td>${escapeHtml(f.predicted_label || '-')}</td>
+                        <td>${statusBadge}</td>
+                        <td>${expBtn}</td>
+                    </tr>`;
+                }).join('');
+            }
+        })
+        .catch(() => {});
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    fetchLiveData();
+    pollTimer = setInterval(() => {
+        if (pollingEnabled) fetchLiveData();
+    }, 5000);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+[Unit]
+Description=AI-NIDS Isolated NFStream Live Flow Collector
+After=network-online.target ai-nids.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ainids
+Group=ainids
+WorkingDirectory=/opt/ai-nids
+EnvironmentFile=/etc/ai-nids/collector.env
+ExecStart=/opt/ai-nids/.venv/bin/python scripts/run_live_collector.py --mode interface --interface ${AI_NIDS_COLLECTOR_INTERFACE} --profile ${AI_NIDS_PROFILE} --api-url ${AI_NIDS_INGEST_URL} --api-key ${AI_NIDS_API_KEY}
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=20
+AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

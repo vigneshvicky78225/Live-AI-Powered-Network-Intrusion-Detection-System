@@ -37,7 +37,7 @@
 <td align="center"><img src="https://img.shields.io/badge/99.86%25%20(Macro%200.8760)-blue?style=flat-square" alt="Multiclass Accuracy"/></td>
 <td align="center"><img src="https://img.shields.io/badge/23.6ms%20(p50)-brightgreen?style=flat-square" alt="Median Latency"/></td>
 <td align="center"><img src="https://img.shields.io/badge/374,910%20CICIDS2017%20rows-orange?style=flat-square" alt="Test Split"/></td>
-<td align="center"><img src="https://img.shields.io/badge/76%20passed-purple?style=flat-square" alt="Tests"/></td>
+<td align="center"><img src="https://img.shields.io/badge/164%20passed-purple?style=flat-square" alt="Tests"/></td>
 <td align="center"><img src="https://img.shields.io/badge/Hardened%20Headers%20%26%20CORS-red?style=flat-square" alt="Security"/></td>
 </tr>
 </table>
@@ -87,7 +87,7 @@
 </tr>
 <tr>
 <td>Unverified claims</td>
-<td><strong>Leakage-free 70/15/15 split</strong> (331,200 duplicates removed before splitting) &amp; 76 passing <code>pytest</code> checks</td>
+<td><strong>Leakage-free 70/15/15 split</strong> (331,200 duplicates removed before splitting), NFStream live-flow integration, &amp; 164 passing <code>pytest</code> checks</td>
 </tr>
 </table>
 
@@ -418,6 +418,35 @@ Generated reports are written to:
 
 ---
 
+## ⚙️ Deployment Profiles & Multi-Platform Setup
+
+Select a hardware-aware runtime profile via `AI_NIDS_PROFILE` (`edge`, `desktop`, `server`, `high_performance`; default: `desktop`):
+
+| Profile | `xgb_threads` | `enable_shap` / `shap_lazy` | `load_autoencoder` | `max_batch_size` | Cold Startup | Idle RSS | Single-Flow |
+|---|---:|---|---|---|---|---:|---:|
+| `edge` | 1 | `False` / `True` | `False` | 100 | 1.337s | 217.6 MB | 6.13 ms |
+| `desktop` | 1 | `True` / `True` | `True` | 500 | 3.396s | 844.7 MB | 7.29 ms (30.77 ms SHAP) |
+| `server` | 2 | `True` / `True` | `True` | 500 | 3.326s | 845.2 MB | 7.79 ms (30.96 ms SHAP) |
+| `high_performance` | 4 | `True` / `False` | `True` | 1000 | 4.495s | 1019.6 MB | 7.41 ms (17.35 ms SHAP) |
+
+- **Installation Options**:
+  - Full stack (desktop/server, includes PyTorch + SHAP + plotting): `pip install -r requirements.txt`
+  - Minimal edge/SBC stack (excludes `torch`, `shap`, `matplotlib`, `torch-geometric`, `transformers`, `scapy`): `pip install -r requirements-edge.txt`
+- **Cross-Platform Startup**:
+  ```bash
+  # Unified cross-platform launcher (gunicorn on Linux/macOS, waitress on Windows)
+  .venv/bin/python scripts/start_server.py --profile edge --mode wsgi --host 127.0.0.1 --port 5000
+
+  # Development server
+  .venv/bin/python run.py
+
+  # Linux systemd production service
+  sudo cp deploy/ai-nids.service /etc/systemd/system/ai-nids.service
+  ```
+- **Verification & Limitations**: All `108` automated tests pass on Linux `x86-64` (`108 passed`). Note that `ARM64`, `Windows` (`waitress`), `macOS`, and live `PostgreSQL` servers were verified statically/via unit tests rather than benchmarked on native hardware.
+
+---
+
 ## 📚 Project Documentation
 
 Comprehensive technical, evaluation, and viva-ready documentation is available in `docs/`:
@@ -430,6 +459,14 @@ Comprehensive technical, evaluation, and viva-ready documentation is available i
 - [Live Demo Guide](docs/DEMO_GUIDE.md) — Step-by-step demonstration workflow with 5-minute and 10-minute viva scripts.
 - [Final Project Report](docs/FINAL_PROJECT_REPORT.md) — Formal 28-section B.Tech IT project report.
 - [Implementation Status Audit](docs/IMPLEMENTATION_STATUS.md) — 20-feature verification matrix separating implemented core from experimental modules.
+- [Operations & SBC Optimization Guide](docs/OPERATIONS_AND_SBC_OPTIMIZATION_GUIDE.md) — Start/stop instructions, ML usage, measured benchmarks, limitations, and Raspberry Pi / SBC optimization roadmap.
+- [Deployment Profiles](docs/DEPLOYMENT_PROFILES.md) — `edge`, `desktop`, `server`, and `high_performance` profile presets, env overrides, and hardware detection.
+- [Performance Benchmarks](docs/PERFORMANCE_BENCHMARKS.md) — Stage 1 baseline vs. Phase 7 optimized benchmarks across CPU threads, SQLite WAL, and profiles.
+- [Edge Deployment Guide](docs/EDGE_DEPLOYMENT.md) — Low-memory `edge` profile setup with `requirements-edge.txt` and zero-PyTorch lazy imports.
+- [Server Deployment Guide](docs/SERVER_DEPLOYMENT.md) — Linux production deployment with Gunicorn, `deploy/ai-nids.service`, PostgreSQL/SQLite WAL, and HTTPS.
+- [Desktop Deployment Guide](docs/DESKTOP_DEPLOYMENT.md) — Local laptop/workstation setup with `run.py` and `scripts/start_server.py`.
+- [Cross-Platform Compatibility](docs/CROSS_PLATFORM_COMPATIBILITY.md) — Honest OS/architecture support matrix (`x86-64` Linux, `ARM64`, `Windows`, `macOS`).
+- [Phase 7 Implementation Report](docs/PHASE7_IMPLEMENTATION_REPORT.md) — Complete Phase 7 engineering report, before/after metrics, and regression test summary.
 
 ---
 
@@ -870,24 +907,12 @@ This project is licensed under the **MIT License** - see [LICENSE](LICENSE) for 
 
 <div align="center">
 
-## ⭐ Star History
+**AI-Powered Network Intrusion Detection System (AI-NIDS)**  
+Final-Year B.Tech Information Technology Project
 
-If you find this project useful, please consider giving it a ⭐!
-
----
-
-### Built with ❤️ for the Security Community
-
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/Mandar123454/AI-Powered-Network-Intrusion-Detection-System)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin)](https://www.linkedin.com/in/mandar-kajbaje-29988531a/)
-
-[🐛 Report Bug](https://github.com/Mandar123454/ai-nids/issues) • 
-[✨ Request Feature](https://github.com/Mandar123454/ai-nids/issues) • 
-[📖 Documentation](https://github.com/Mandar123454/ai-nids/wiki)
-
----
-
-**© 2024-2025 AI-NIDS Project. All Rights Reserved.**
+[System Architecture](docs/SYSTEM_ARCHITECTURE.md) •
+[Machine Learning](docs/MACHINE_LEARNING.md) •
+[API Reference](docs/API_REFERENCE.md) •
+[Operations & SBC Guide](docs/OPERATIONS_AND_SBC_OPTIMIZATION_GUIDE.md)
 
 </div>
-# Live-AI-Powered-Network-Intrusion-Detection-System

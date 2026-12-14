@@ -238,7 +238,12 @@ class DetectionEngine:
         config: Optional[Dict[str, Any]] = None,
     ) -> 'DetectionEngine':
         """Create a DetectionEngine backed by a shared ModelManager instance."""
-        return cls(model_manager=model_manager, config=config)
+        effective_config = dict(config) if config else {}
+        if 'enable_explanation' not in effective_config and model_manager is not None:
+            profile = getattr(model_manager, 'profile', None)
+            if profile is not None and hasattr(profile, 'enable_shap'):
+                effective_config['enable_explanation'] = bool(profile.enable_shap)
+        return cls(model_manager=model_manager, config=effective_config)
 
     def has_models(self) -> bool:
         """Return True when at least one ML model is loaded."""
@@ -458,6 +463,7 @@ class DetectionEngine:
         self,
         features: Union[np.ndarray, Dict[str, Any], List[Dict[str, Any]]],
         metadata: Optional[Dict[str, Any]] = None,
+        explain: Optional[bool] = None,
     ) -> Union[DetectionResult, List[DetectionResult]]:
         """Perform ML-based intrusion detection on input features."""
         if not self.has_models():
@@ -466,18 +472,31 @@ class DetectionEngine:
         X, flow_metadata = self._prepare_input(features)
         if len(X) == 1:
             meta = flow_metadata[0] if flow_metadata else metadata
-            return self._detect_single(X[0], meta)
-        return self._detect_batch(X, flow_metadata or [metadata] * len(X))
+            return self._detect_single(X[0], meta, explain=explain)
+        return self._detect_batch(X, flow_metadata or [metadata] * len(X), explain=explain)
 
-    def _build_shap_explanation(self, x: np.ndarray, class_idx: Optional[int]) -> Dict[str, Any]:
+    def _build_shap_explanation(
+        self,
+        x: np.ndarray,
+        class_idx: Optional[int],
+        explain: Optional[bool] = None,
+    ) -> Dict[str, Any]:
         """Compute SHAP feature contribution explanation safely without failing detection."""
-        if not self.enable_explanation:
-            return {'available': False, 'reason': 'SHAP explanation disabled by config'}
-        if self.explainer is None:
+        should_explain = self.enable_explanation if explain is None else bool(explain)
+        if not should_explain:
+            return {'available': False, 'reason': 'Disabled by deployment profile or request'}
+
+        explainer = self.explainer
+        if explainer is None and self.model_manager is not None and hasattr(self.model_manager, 'get_shap_explainer'):
+            explainer = self.model_manager.get_shap_explainer(allow_on_demand=(explain is True))
+            if explainer is not None:
+                self.explainer = explainer
+
+        if explainer is None:
             return {'available': False, 'reason': 'SHAP explainer not initialized'}
 
         try:
-            raw_exp = self.explainer.explain_single(x, class_idx=class_idx)
+            raw_exp = explainer.explain_single(x, class_idx=class_idx)
             return {
                 'available': True,
                 'note': 'Statistical feature contributions to model output (not causal root-cause proof).',
@@ -491,7 +510,12 @@ class DetectionEngine:
             logger.warning(f"SHAP explanation failed: {exc}")
             return {'available': False, 'reason': str(exc)}
 
-    def _detect_single(self, x: np.ndarray, metadata: Optional[Dict[str, Any]] = None) -> DetectionResult:
+    def _detect_single(
+        self,
+        x: np.ndarray,
+        metadata: Optional[Dict[str, Any]] = None,
+        explain: Optional[bool] = None,
+    ) -> DetectionResult:
         """Detect on a single preprocessed sample."""
         if not self.has_models():
             raise RuntimeError("Detection models are not loaded")
@@ -601,7 +625,7 @@ class DetectionEngine:
                     predicted_class_idx = int(np.argmax(mc_proba))
 
         severity = self._get_severity(attack_type, confidence)
-        shap_explanation = self._build_shap_explanation(x, predicted_class_idx)
+        shap_explanation = self._build_shap_explanation(x, predicted_class_idx, explain=explain)
 
         self._update_stats(is_attack, attack_type, severity)
 
@@ -624,12 +648,17 @@ class DetectionEngine:
             },
         )
 
-    def _detect_batch(self, X: np.ndarray, metadata: List[Dict[str, Any]]) -> List[DetectionResult]:
+    def _detect_batch(
+        self,
+        X: np.ndarray,
+        metadata: List[Dict[str, Any]],
+        explain: Optional[bool] = None,
+    ) -> List[DetectionResult]:
         """Detect on a batch of samples."""
         results = []
         for i, x in enumerate(X):
             meta = metadata[i] if i < len(metadata) else None
-            results.append(self._detect_single(x, meta))
+            results.append(self._detect_single(x, meta, explain=explain))
         return results
 
     def _get_severity(self, attack_type: str, confidence: float) -> ThreatSeverity:
@@ -661,7 +690,7 @@ class DetectionEngine:
         snapshot['detection_rate'] = snapshot['attacks_detected'] / max(snapshot['total_detections'], 1)
         return snapshot
 
-    def analyze_flow(self, flow: Dict[str, Any]) -> Dict[str, Any]:
+    def analyze_flow(self, flow: Dict[str, Any], explain: Optional[bool] = None) -> Dict[str, Any]:
         """
         Analyze a single network flow for intrusion detection using real ML models.
         Raises RuntimeError if no ML models are loaded (never fabricates predictions).
@@ -669,7 +698,7 @@ class DetectionEngine:
         if not self.has_models():
             raise RuntimeError("Detection models are not loaded")
 
-        result = self.detect(flow)
+        result = self.detect(flow, explain=explain)
         if isinstance(result, list):
             result = result[0]
 
@@ -693,9 +722,273 @@ class DetectionEngine:
             'model_status': result.metadata.get('model_status', 'ready'),
         }
 
-    def analyze_batch(self, flows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Analyze multiple flows."""
-        return [self.analyze_flow(flow) for flow in flows]
+    def _build_batch_shap_explanations(
+        self,
+        X_scaled: np.ndarray,
+        class_indices: List[Optional[int]],
+        explain: Optional[bool] = None,
+    ) -> List[Dict[str, Any]]:
+        """Compute batched SHAP explanations in a single TreeExplainer call."""
+        n_rows = len(X_scaled)
+        should_explain = self.enable_explanation if explain is None else bool(explain)
+        if not should_explain:
+            return [
+                {'available': False, 'reason': 'Disabled by deployment profile or request'}
+                for _ in range(n_rows)
+            ]
+
+        explainer = self.explainer
+        if explainer is None and self.model_manager is not None and hasattr(self.model_manager, 'get_shap_explainer'):
+            explainer = self.model_manager.get_shap_explainer(allow_on_demand=(explain is True))
+            if explainer is not None:
+                self.explainer = explainer
+
+        if explainer is None:
+            return [{'available': False, 'reason': 'SHAP explainer not initialized'} for _ in range(n_rows)]
+
+        try:
+            shap_input = X_scaled
+            if getattr(explainer, 'model_type', None) == 'deep':
+                import torch
+                shap_input = torch.FloatTensor(X_scaled)
+
+            lock = getattr(explainer, '_lock', None)
+            if lock is not None:
+                with lock:
+                    raw_sv = explainer.explainer.shap_values(shap_input)
+                    raw_ev = explainer.explainer.expected_value
+            else:
+                raw_sv = explainer.explainer.shap_values(shap_input)
+                raw_ev = explainer.explainer.expected_value
+
+            feature_names = list(explainer.feature_names)
+            explanations: List[Dict[str, Any]] = []
+
+            for i in range(n_rows):
+                c_idx = class_indices[i]
+                if isinstance(raw_sv, list):
+                    resolved_idx = c_idx if (c_idx is not None and 0 <= c_idx < len(raw_sv)) else (1 if len(raw_sv) == 2 else 0)
+                    sv_row = np.asarray(raw_sv[resolved_idx][i], dtype=float)
+                    base_val = float(raw_ev[resolved_idx]) if isinstance(raw_ev, (list, np.ndarray)) else float(raw_ev)
+                else:
+                    sv_arr = np.asarray(raw_sv)
+                    if sv_arr.ndim == 3:
+                        n_classes = sv_arr.shape[2]
+                        resolved_idx = c_idx if (c_idx is not None and 0 <= c_idx < n_classes) else (1 if n_classes == 2 else 0)
+                        sv_row = np.asarray(sv_arr[i, :, resolved_idx], dtype=float)
+                        if isinstance(raw_ev, (list, np.ndarray)) and len(raw_ev) > resolved_idx:
+                            base_val = float(raw_ev[resolved_idx])
+                        else:
+                            base_val = float(np.asarray(raw_ev).ravel()[0])
+                    else:
+                        resolved_idx = c_idx
+                        sv_row = np.asarray(sv_arr[i], dtype=float)
+                        base_val = float(np.asarray(raw_ev).ravel()[0]) if isinstance(raw_ev, (list, np.ndarray)) else float(raw_ev)
+
+                pairs = list(zip(feature_names, sv_row.tolist()))
+                pairs.sort(key=lambda item: abs(item[1]), reverse=True)
+                top_pos = [(f, float(v)) for f, v in pairs if v > 0][:5]
+                top_neg = [(f, float(v)) for f, v in pairs if v < 0][:5]
+
+                explanations.append({
+                    'available': True,
+                    'note': 'Statistical feature contributions to model output (not causal root-cause proof).',
+                    'class_idx': resolved_idx,
+                    'base_value': base_val,
+                    'prediction_contribution': float(np.sum(sv_row)),
+                    'top_positive_contributors': top_pos,
+                    'top_negative_contributors': top_neg,
+                })
+            return explanations
+        except Exception as exc:
+            logger.warning(f"Batched SHAP explanation failed: {exc}")
+            return [{'available': False, 'reason': str(exc)} for _ in range(n_rows)]
+
+    def analyze_batch(self, flows: List[Dict[str, Any]], explain: Optional[bool] = None) -> List[Dict[str, Any]]:
+        """
+        Analyze multiple flows in a vectorized batch (single preprocessing pass,
+        single model inference pass, and single batched SHAP call).
+        """
+        if not flows:
+            return []
+        if not self.has_models():
+            raise RuntimeError("Detection models are not loaded")
+
+        X_raw = self._dict_to_array(flows)
+        X_scaled = self._transform_features(X_raw)
+        n_rows = len(X_scaled)
+
+        class_names = self._get_class_names()
+        benign_idx = class_names.index('BENIGN') if class_names and 'BENIGN' in class_names else 0
+        model_status = 'ready' if self.is_ready() else 'degraded'
+
+        details = None
+        ens_probas = None
+        ens_preds = None
+        xgb_probas = None
+        xgb_preds = None
+        ae_det = None
+        ae_probas = None
+        ae_preds = None
+
+        if self.ensemble_model is not None and hasattr(self.ensemble_model, 'predict_details'):
+            details = self.ensemble_model.predict_details(X_scaled)
+        elif self.ensemble_model is not None:
+            ens_probas = np.asarray(self.ensemble_model.predict_proba(X_scaled))
+            ens_preds = np.asarray(self.ensemble_model.predict(X_scaled))
+        elif self.xgboost_model is not None:
+            xgb_probas = np.asarray(self.xgboost_model.predict_proba(X_scaled))
+            xgb_preds = np.asarray(self.xgboost_model.predict(X_scaled))
+        elif self.autoencoder_model is not None:
+            if hasattr(self.autoencoder_model, 'predict_anomaly_details'):
+                ae_det = self.autoencoder_model.predict_anomaly_details(X_scaled)
+            else:
+                ae_probas = np.asarray(self.autoencoder_model.predict_proba(X_scaled)).ravel()
+                ae_preds = np.asarray(self.autoencoder_model.predict(X_scaled)).ravel()
+
+        mc_probas = (
+            np.asarray(self.xgboost_model.predict_proba(X_scaled), dtype=float)
+            if self.xgboost_model is not None
+            else None
+        )
+
+        row_records: List[Dict[str, Any]] = []
+        pred_class_indices: List[Optional[int]] = []
+
+        for i in range(n_rows):
+            is_attack = False
+            confidence = 0.0
+            attack_type = 'BENIGN'
+            model_used = 'ensemble'
+            predicted_class_idx: Optional[int] = None
+            structured_prediction: Dict[str, Any] = {}
+            structured_anomaly: Dict[str, Any] = {}
+
+            if details is not None:
+                is_attack = bool(details['is_attack'][i])
+                confidence = float(details['attack_probability'][i])
+                model_used = f"ensemble:{getattr(self.ensemble_model, 'strategy', 'hybrid_ids')}"
+                structured_prediction['binary'] = 'ATTACK' if is_attack else 'BENIGN'
+                structured_prediction['binary_probability'] = confidence
+                structured_prediction['ensemble_prediction'] = 'ATTACK' if is_attack else 'BENIGN'
+
+                if 'predicted_class' in details:
+                    predicted_class_idx = int(details['predicted_class'][i])
+                    if 'predicted_label' in details:
+                        attack_type = str(details['predicted_label'][i])
+                    elif class_names and 0 <= predicted_class_idx < len(class_names):
+                        attack_type = class_names[predicted_class_idx]
+                    else:
+                        attack_type = f"Class_{predicted_class_idx}" if is_attack else 'BENIGN'
+                else:
+                    attack_type = 'ATTACK' if is_attack else 'BENIGN'
+
+                structured_prediction['multiclass_prediction'] = attack_type
+
+                if 'autoencoder_reconstruction_error' in details:
+                    structured_anomaly = {
+                        'reconstruction_error': float(details['autoencoder_reconstruction_error'][i]),
+                        'anomaly_score': float(details['autoencoder_anomaly_score'][i]),
+                        'is_anomaly': bool(details['autoencoder_is_anomaly'][i]),
+                        'note': 'Heuristic anomaly score derived from reconstruction error (not a calibrated probability).',
+                    }
+            elif ens_probas is not None:
+                proba = np.asarray(ens_probas[i])
+                pred = int(ens_preds[i])
+                is_attack = bool(pred == 1 or (proba.ndim > 0 and proba[-1] >= self.detection_threshold))
+                confidence = float(proba[1]) if proba.ndim > 0 and len(proba) > 1 else float(proba.ravel()[0])
+                attack_type = 'ATTACK' if is_attack else 'BENIGN'
+                structured_prediction = {
+                    'binary': attack_type,
+                    'binary_probability': confidence,
+                    'ensemble_prediction': attack_type,
+                }
+            elif xgb_probas is not None:
+                proba = np.asarray(xgb_probas[i])
+                pred = int(xgb_preds[i])
+                model_used = 'xgboost'
+                predicted_class_idx = pred
+                if proba.ndim > 0 and len(proba) > 2:
+                    is_attack = bool(pred != benign_idx)
+                    confidence = float(1.0 - proba[benign_idx]) if is_attack else float(proba[benign_idx])
+                    if class_names and 0 <= pred < len(class_names):
+                        attack_type = class_names[pred]
+                    else:
+                        attack_type = f"Class_{pred}" if is_attack else 'BENIGN'
+                else:
+                    is_attack = bool(pred == 1)
+                    confidence = float(proba[1]) if len(proba) > 1 else float(proba[0])
+                    attack_type = 'ATTACK' if is_attack else 'BENIGN'
+                structured_prediction = {
+                    'binary': 'ATTACK' if is_attack else 'BENIGN',
+                    'binary_probability': float(1.0 - proba[benign_idx]) if len(proba) > 2 else float(proba[-1]),
+                    'multiclass_prediction': attack_type,
+                }
+            elif self.autoencoder_model is not None:
+                model_used = 'autoencoder'
+                if ae_det is not None:
+                    is_attack = bool(ae_det['is_anomaly'][i])
+                    confidence = float(ae_det['anomaly_score'][i])
+                    structured_anomaly = {
+                        'reconstruction_error': float(ae_det['reconstruction_error'][i]),
+                        'anomaly_score': confidence,
+                        'is_anomaly': is_attack,
+                        'note': 'Heuristic anomaly score derived from reconstruction error (not a calibrated probability).',
+                    }
+                else:
+                    is_attack = bool(int(ae_preds[i]) == 1)
+                    confidence = float(ae_probas[i])
+                attack_type = 'Anomalous Traffic' if is_attack else 'BENIGN'
+                structured_prediction = {'binary': 'ATTACK' if is_attack else 'BENIGN'}
+
+            if mc_probas is not None:
+                mc_row = mc_probas[i]
+                if class_names and len(class_names) == len(mc_row):
+                    structured_prediction['multiclass_probabilities'] = {
+                        cname: float(p) for cname, p in zip(class_names, mc_row)
+                    }
+                    if predicted_class_idx is None:
+                        predicted_class_idx = int(np.argmax(mc_row))
+
+            severity = self._get_severity(attack_type, confidence)
+            pred_class_indices.append(predicted_class_idx)
+            row_records.append({
+                'is_attack': is_attack,
+                'attack_type': attack_type,
+                'severity': severity,
+                'confidence': confidence,
+                'model_used': model_used,
+                'structured_prediction': structured_prediction,
+                'structured_anomaly': structured_anomaly,
+            })
+
+        explanations = self._build_batch_shap_explanations(X_scaled, pred_class_indices, explain=explain)
+
+        results: List[Dict[str, Any]] = []
+        for i, flow in enumerate(flows):
+            rec = row_records[i]
+            self._update_stats(rec['is_attack'], rec['attack_type'], rec['severity'])
+            sev_str = rec['severity'].name.lower() if hasattr(rec['severity'], 'name') else str(rec['severity']).lower()
+            results.append({
+                'is_threat': rec['is_attack'],
+                'attack_type': rec['attack_type'],
+                'severity': sev_str,
+                'confidence': rec['confidence'],
+                'description': (
+                    f"Detected {rec['attack_type']} ({rec['confidence']:.1%} confidence)"
+                    if rec['is_attack']
+                    else f"Benign traffic ({rec['confidence']:.1%} attack score)"
+                ),
+                'model_used': rec['model_used'],
+                'source_ip': flow.get('Source IP', flow.get('src_ip')),
+                'destination_ip': flow.get('Destination IP', flow.get('dst_ip')),
+                'prediction': rec['structured_prediction'],
+                'anomaly': rec['structured_anomaly'],
+                'explanation': explanations[i],
+                'model_status': model_status,
+            })
+
+        return results
 
     def reset_stats(self) -> None:
         """Reset detection statistics (thread-safe)."""

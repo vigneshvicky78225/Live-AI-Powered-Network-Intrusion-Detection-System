@@ -50,7 +50,9 @@ class TestModelManager:
         assert status['components']['xgboost_binary']['status'] == 'available'
         assert status['components']['xgboost_multiclass']['status'] == 'available'
         assert status['components']['ensemble']['status'] == 'available'
-        assert status['components']['shap_explainer']['status'] == 'available'
+        assert status['components']['shap_explainer']['status'] in ('available', 'lazy_pending')
+        assert shared_model_manager.get_shap_explainer() is not None
+        assert shared_model_manager.get_status()['components']['shap_explainer']['status'] == 'available'
 
     def test_missing_artifacts_non_raising(self, tmp_path):
         from ml.inference.model_manager import ModelManager

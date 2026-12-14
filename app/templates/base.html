@@ -65,6 +65,12 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a href="{{ url_for('dashboard.live_monitor') }}" class="nav-link {% if request.endpoint == 'dashboard.live_monitor' %}active{% endif %}">
+                    <i class="bi bi-broadcast"></i>
+                    <span>Live Monitor</span>
+                </a>
+            </li>
+            <li class="nav-item">
                 <a href="{{ url_for('alerts.alert_list') }}" class="nav-link {% if 'alerts' in request.endpoint %}active{% endif %}">
                     <i class="bi bi-bell"></i>
                     <span>Alerts</span>

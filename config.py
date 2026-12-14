@@ -28,6 +28,8 @@ class Config:
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or f'sqlite:///{BASE_DIR / "data" / "nids.db"}'
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ECHO = False
+    SQLITE_BUSY_TIMEOUT_MS = int(os.environ.get('AI_NIDS_SQLITE_BUSY_TIMEOUT_MS', 5000))
+    RETENTION_DAYS = int(os.environ.get('AI_NIDS_RETENTION_DAYS', 30))
     
     # Session & Cookie Security
     PERMANENT_SESSION_LIFETIME = timedelta(hours=24)
@@ -170,12 +172,47 @@ class Config:
     
     @staticmethod
     def init_app(app):
-        """Initialize application with config."""
+        """Initialize application with config and active deployment profile."""
         # Create necessary directories
         for dir_path in [Config.DATA_DIR, Config.DATASETS_DIR, 
                          Config.PROCESSED_DIR, Config.LOGS_DIR, 
                          Config.MODELS_DIR]:
             dir_path.mkdir(parents=True, exist_ok=True)
+        apply_profile_to_config(app)
+
+
+def apply_profile_to_config(app, profile_name=None):
+    """Apply DeploymentProfile settings and env overrides to Flask app.config."""
+    from ml.inference.profiles import get_profile
+
+    profile = get_profile(profile_name)
+    app.config['AI_NIDS_PROFILE'] = profile.name
+    app.config['DEPLOYMENT_PROFILE'] = profile.to_dict()
+    app.config['MAX_DETECT_BATCH_SIZE'] = profile.max_batch_size
+    app.config['ENABLE_SHAP'] = profile.enable_shap
+    app.config['SHAP_LAZY'] = profile.shap_lazy
+    app.config['XGB_THREADS'] = profile.xgb_threads
+    app.config['TORCH_THREADS'] = profile.torch_threads
+    app.config['LOAD_AUTOENCODER'] = profile.load_autoencoder
+    app.config['SQLITE_WAL_MODE'] = profile.sqlite_wal
+    app.config['INFERENCE_RUNTIME'] = profile.inference_runtime
+
+    db_uri = str(app.config.get('SQLALCHEMY_DATABASE_URI') or '')
+    if db_uri.startswith(('postgresql', 'postgres')):
+        if not app.config.get('SQLALCHEMY_ENGINE_OPTIONS'):
+            app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+                'pool_pre_ping': True,
+                'pool_size': 5,
+                'max_overflow': 10,
+            }
+    elif db_uri.startswith('sqlite:///') and ':memory:' not in db_uri:
+        if not app.config.get('SQLALCHEMY_ENGINE_OPTIONS'):
+            busy_s = app.config.get('SQLITE_BUSY_TIMEOUT_MS', 5000) / 1000.0
+            app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+                'connect_args': {'check_same_thread': False, 'timeout': busy_s}
+            }
+
+    return profile
 
 
 class DevelopmentConfig(Config):

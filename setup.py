@@ -17,7 +17,7 @@ def print_banner():
     banner = """
     ╔══════════════════════════════════════════════════════════════╗
     ║                                                              ║
-    ║   🛡️  AI-NIDS: AI Network Intrusion Detection System        ║
+    ║   🛡️  AI-NIDS: AI Network Intrusion Detection System         ║
     ║                                                              ║
     ║   Setup & Installation Script                                ║
     ║                                                              ║

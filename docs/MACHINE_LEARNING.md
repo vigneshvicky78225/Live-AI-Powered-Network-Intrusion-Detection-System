@@ -162,3 +162,11 @@ We use **`shap.TreeExplainer`** on the multiclass XGBoost model (`reports/shap_e
   5. `Bwd Packet Length Std`: `0.36010`
 - **Non-Causality Warning**: SHAP values measure **statistical feature contribution to the model's output**, not causal proof of why an attack occurred.
 - **Concurrency Limitation**: In `SHAPExplainer`, `self._lock` (`threading.Lock`) serializes `shap_values()` calls and `metadata['last_explanation']` updates to keep multi-threaded WSGI requests thread-safe, which caps single-worker SHAP throughput at ~40–45 req/s.
+
+---
+
+## 7. Live Flow Feature Extraction Compatibility (Phase 8)
+
+- Live and PCAP-replayed flows collected by `NFStreamCollector` (`nfstream==6.6.0`) are mapped by `CICIDS2017FeatureExtractor` (`collectors/feature_extractor.py`) into the exact 48 `selected_features` schema and passed through the saved `DataPreprocessor.transform()` without refitting.
+- Compatibility classification: **20 Exact**, **3 Equivalent** (`Fwd/Bwd Header Length`, `min_seg_size_forward`), **25 Approximate** (1 ms timestamp quantization on IAT/rates/Active-Idle + unique-packet dispersion without CICFlowMeter's packet-0 double-count), and **0 Unavailable** (see [FLOW_FEATURE_MAPPING.md](file:///home/vicky/Downloads/Final_Year_Project/AI-Powered-Network-Intrusion-Detection-System-main/docs/FLOW_FEATURE_MAPPING.md)).
+- Controlled synthetic PCAP validation (`scripts/validate_stage8_7.py`) verifies end-to-end pipeline execution and remains strictly separate from formal offline CICIDS2017 test evaluation (`374,910` rows).

@@ -24,6 +24,23 @@ except ImportError:
     IntrusionDetector = None
     create_live_capture = None
 
+from .config import CollectorConfig
+from .exceptions import (
+    CollectorConfigError,
+    CollectorDependencyError,
+    CollectorError,
+    CollectorPermissionError,
+    CollectorRuntimeError,
+)
+from .feature_extractor import (
+    CICIDS2017FeatureExtractor,
+    FEATURE_COMPATIBILITY,
+    FeatureExtractionError,
+)
+from .flow_buffer import BoundedFlowBuffer
+from .models import CollectorHealth, CollectorState, InternalFlowRecord, RawFlowRecord
+from .nfstream_collector import NFStreamCollector, verify_nfstream
+
 __all__ = [
     # Suricata Parser
     'SuricataParser', 'SuricataFlow', 'create_suricata_parser',
@@ -32,5 +49,12 @@ __all__ = [
     # PCAP Handler
     'PCAPHandler', 'create_pcap_handler',
     # Live Capture
-    'LiveCapture', 'IntrusionDetector', 'create_live_capture'
+    'LiveCapture', 'IntrusionDetector', 'create_live_capture',
+    # NFStream Collector Foundation (Stages 8.2-8.4)
+    'BoundedFlowBuffer',
+    'CICIDS2017FeatureExtractor', 'FEATURE_COMPATIBILITY', 'FeatureExtractionError',
+    'CollectorConfig', 'CollectorError', 'CollectorConfigError',
+    'CollectorDependencyError', 'CollectorPermissionError', 'CollectorRuntimeError',
+    'CollectorHealth', 'CollectorState', 'InternalFlowRecord', 'RawFlowRecord',
+    'NFStreamCollector', 'verify_nfstream',
 ]

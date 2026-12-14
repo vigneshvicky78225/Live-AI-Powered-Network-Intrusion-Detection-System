@@ -94,6 +94,17 @@ class Alert(db.Model):
     
     # Raw Data
     raw_data = db.Column(db.Text)  # JSON string of original flow data
+
+    # Live Flow Metadata (Stage 8.6)
+    flow_id = db.Column(db.String(64), index=True)
+    collector_source = db.Column(db.String(64), index=True)
+    binary_prediction = db.Column(db.String(20))
+    anomaly_score = db.Column(db.Float)
+    flow_duration = db.Column(db.Float)
+    packets_total = db.Column(db.Integer)
+    bytes_total = db.Column(db.BigInteger)
+    processing_status = db.Column(db.String(20), default='processed')
+    flow_dedup_hash = db.Column(db.String(64), index=True)
     
     # Indexes for performance
     __table_args__ = (
@@ -121,7 +132,15 @@ class Alert(db.Model):
             'acknowledged_at': self.acknowledged_at.isoformat() if self.acknowledged_at else None,
             'resolved': self.resolved,
             'resolved_at': self.resolved_at.isoformat() if self.resolved_at else None,
-            'resolution_notes': self.resolution_notes
+            'resolution_notes': self.resolution_notes,
+            'flow_id': self.flow_id,
+            'collector_source': self.collector_source,
+            'binary_prediction': self.binary_prediction,
+            'anomaly_score': self.anomaly_score,
+            'flow_duration': self.flow_duration,
+            'packets_total': self.packets_total,
+            'bytes_total': self.bytes_total,
+            'processing_status': self.processing_status or 'processed',
         }
         
         if include_explanation and self.shap_values:
@@ -193,6 +212,17 @@ class NetworkFlow(db.Model):
     label = db.Column(db.String(50))  # BENIGN, DoS, DDoS, etc.
     predicted_label = db.Column(db.String(50))
     is_anomaly = db.Column(db.Boolean, default=False)
+
+    # Live Flow Metadata & Integrity (Stage 8.6)
+    flow_id = db.Column(db.String(64), index=True)
+    binary_prediction = db.Column(db.String(20))
+    confidence = db.Column(db.Float)
+    anomaly_score = db.Column(db.Float)
+    explanation_metadata = db.Column(db.Text)
+    collector_source = db.Column(db.String(64), index=True)
+    processing_status = db.Column(db.String(20), default='processed', index=True)
+    error_message = db.Column(db.Text)
+    flow_dedup_hash = db.Column(db.String(64), index=True)
     
     # Raw Data
     raw_data = db.Column(db.Text)  # JSON string
@@ -203,10 +233,11 @@ class NetworkFlow(db.Model):
         db.Index('idx_flow_src_dst', 'source_ip', 'destination_ip'),
     )
     
-    def to_dict(self):
+    def to_dict(self, include_explanation=False):
         """Convert to dictionary."""
-        return {
+        data = {
             'id': self.id,
+            'flow_id': self.flow_id,
             'timestamp': self.timestamp.isoformat() if self.timestamp else None,
             'source_ip': self.source_ip,
             'destination_ip': self.destination_ip,
@@ -217,9 +248,24 @@ class NetworkFlow(db.Model):
             'total_bytes': self.total_bytes,
             'packets_sent': self.packets_sent,
             'packets_recv': self.packets_recv,
+            'bytes_sent': self.bytes_sent,
+            'bytes_recv': self.bytes_recv,
             'label': self.label,
-            'predicted_label': self.predicted_label
+            'predicted_label': self.predicted_label,
+            'binary_prediction': self.binary_prediction,
+            'confidence': self.confidence,
+            'anomaly_score': self.anomaly_score,
+            'is_anomaly': self.is_anomaly,
+            'collector_source': self.collector_source,
+            'processing_status': self.processing_status or 'processed',
+            'error_message': self.error_message,
         }
+        if include_explanation and self.explanation_metadata:
+            try:
+                data['explanation'] = json.loads(self.explanation_metadata)
+            except Exception:
+                data['explanation'] = None
+        return data
     
     def __repr__(self):
         return f'<NetworkFlow {self.source_ip}:{self.source_port} -> {self.destination_ip}:{self.destination_port}>'
